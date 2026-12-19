@@ -1,0 +1,52 @@
+
+{
+  "color": {
+    "brand": {
+      "primary": "{color.navy.900}",
+      "primary-hover": "{color.navy.800}",
+      "primary-active": "{color.navy.700}",
+      "primary-subtle": "{color.navy.50}",
+      "secondary": "{color.navy.600}"
+    },
+    "background": {
+      "canvas": "{color.neutral.50}",
+      "surface": "{color.neutral.0}",
+      "surface-secondary": "{color.neutral.100}",
+      "surface-inverse": "{color.navy.950}",
+      "overlay": "{color.navy.950}"
+    },
+    "text": {
+      "primary": "{color.neutral.950}",
+      "secondary": "{color.neutral.600}",
+      "tertiary": "{color.neutral.500}",
+      "inverse": "{color.neutral.0}",
+      "brand": "{color.navy.900}",
+      "disabled": "{color.neutral.400}"
+    },
+    "border": {
+      "default": "{color.neutral.200}",
+      "subtle": "{color.neutral.100}",
+      "strong": "{color.neutral.300}",
+      "focus": "{color.navy.600}",
+      "disabled": "{color.neutral.200}"
+    },
+    "financial": {
+      "income": "{color.emerald.600}",
+      "income-subtle": "{color.emerald.50}",
+      "expense": "{color.coral.500}",
+      "expense-subtle": "{color.coral.50}",
+      "savings": "{color.emerald.700}",
+      "neutral": "{color.neutral.600}"
+    },
+    "status": {
+      "success": "{color.emerald.600}",
+      "success-subtle": "{color.emerald.50}",
+      "warning": "{color.amber.700}",
+      "warning-subtle": "{color.amber.50}",
+      "error": "{color.coral.600}",
+      "error-subtle": "{color.coral.50}",
+      "info": "{color.navy.600}",
+      "info-subtle": "{color.navy.50}"
+    }
+  }
+}

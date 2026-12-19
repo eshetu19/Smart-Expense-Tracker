@@ -1,0 +1,72 @@
+
+{
+  "fontFamily": {
+    "primary": "poppins",
+    "fallback": ["Arial", "sans-serif"]
+  },
+  "fontWeight": {
+    "regular": 400,
+    "medium": 500,
+    "semibold": 600,
+    "bold": 700
+  },
+  "fontSize": {
+    "caption": "12px",
+    "label": "13px",
+    "body": "14px",
+    "body-large": "16px",
+    "heading-4": "18px",
+    "heading-3": "20px",
+    "heading-2": "24px",
+    "heading-1": "28px",
+    "display": "32px"
+  },
+  "lineHeight": {
+    "caption": "16px",
+    "label": "18px",
+    "body": "20px",
+    "body-large": "24px",
+    "heading-4": "26px",
+    "heading-3": "28px",
+    "heading-2": "32px",
+    "heading-1": "36px",
+    "display": "40px"
+  },
+  "letterSpacing": {
+    "tight": "-0.8px",
+    "heading-1": "-0.5px",
+    "heading-2": "-0.3px",
+    "heading-3": "-0.2px",
+    "normal": "0px"
+  },
+  "financial": {
+    "balance": {
+      "fontSize": "32px",
+      "fontWeight": 700,
+      "lineHeight": "40px"
+    },
+    "large": {
+      "fontSize": "24px",
+      "fontWeight": 600,
+      "lineHeight": "32px"
+    },
+    "medium": {
+      "fontSize": "18px",
+      "fontWeight": 600,
+      "lineHeight": "26px"
+    },
+    "default": {
+      "fontSize": "14px",
+      "fontWeight": 500,
+      "lineHeight": "20px"
+    },
+    "small": {
+      "fontSize": "12px",
+      "fontWeight": 500,
+      "lineHeight": "16px"
+    }
+  },
+  "numeric": {
+    "fontVariantNumeric": "tabular-nums"
+  }
+}

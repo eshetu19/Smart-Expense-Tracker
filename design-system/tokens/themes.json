@@ -1,0 +1,47 @@
+
+{
+  "themes": {
+    "light": {
+      "color": {
+        "background": {
+          "canvas": "{color.neutral.50}",
+          "surface": "{color.neutral.0}",
+          "surface-secondary": "{color.neutral.100}",
+          "surface-inverse": "{color.navy.950}"
+        },
+        "text": {
+          "primary": "{color.neutral.950}",
+          "secondary": "{color.neutral.600}",
+          "tertiary": "{color.neutral.500}",
+          "inverse": "{color.neutral.0}"
+        },
+        "border": {
+          "default": "{color.neutral.200}",
+          "subtle": "{color.neutral.100}",
+          "strong": "{color.neutral.300}"
+        }
+      }
+    },
+    "dark": {
+      "color": {
+        "background": {
+          "canvas": "{color.navy.950}",
+          "surface": "{color.navy.800}",
+          "surface-secondary": "{color.navy.900}",
+          "surface-inverse": "{color.neutral.0}"
+        },
+        "text": {
+          "primary": "{color.neutral.50}",
+          "secondary": "{color.neutral.300}",
+          "tertiary": "{color.neutral.400}",
+          "inverse": "{color.navy.950}"
+        },
+        "border": {
+          "default": "{color.navy.700}",
+          "subtle": "{color.navy.800}",
+          "strong": "{color.navy.600}"
+        }
+      }
+    }
+  }
+}

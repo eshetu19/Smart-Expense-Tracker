@@ -1,0 +1,17 @@
+
+{
+  "name": "Smart Personal Expense Tracker Design Tokens",
+  "version": "1.0.0",
+  "description": "Central index of the product design token files.",
+  "files": {
+    "primitives": "./primitives.json",
+    "semantic": "./semantic.json",
+    "typography": "./typography.json",
+    "spacing": "./spacing.json",
+    "borders": "./borders.json",
+    "shadows": "./shadows.json",
+    "breakpoints": "./breakpoints.json",
+    "components": "./components.json",
+    "themes":"./themes.json"
+  }
+}

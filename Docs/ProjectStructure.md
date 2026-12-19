@@ -1,4 +1,4 @@
-Fullstack-Expense-Tracker-App/
+smart-expense-tracker/
 │
 ├── server/
 │ │
@@ -192,9 +192,9 @@ Fullstack-Expense-Tracker-App/
 
 
 
-Fullstack-Expense-Tracker-App/
+smart-expense-tracker/
 │
-├── frontend/
+├── client/
 │   │
 │   ├── public/
 │   │   ├── favicon.ico

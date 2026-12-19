@@ -1,0 +1,1 @@
+# How AI coding tools should interpret and use it
