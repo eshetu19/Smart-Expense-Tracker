@@ -1,13 +1,14 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import authApi from "../api/auth.api";
+import { useAuth } from "../context/AuthContext";
 import Input from "../components/common/Input";
 import Button from "../components/common/Button";
 import logo from "../assets/images/logooperch.jpg";
 
 function Login() {
   const navigate = useNavigate();
+  const { login } = useAuth();
 
   const [formData, setFormData] = useState({
     email: "",
@@ -42,7 +43,7 @@ function Login() {
     setErrorMessage("");
 
     try {
-      await authApi.login({
+      await login({
         email: formData.email.trim(),
         password: formData.password,
       });

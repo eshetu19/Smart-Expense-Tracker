@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Eye, EyeOff, Wallet } from "lucide-react";
-import authApi from "../api/auth.api";
+import { useAuth } from "../context/AuthContext";
 import Input from "../components/common/Input";
 import Button from "../components/common/Button";
 import logo from "../assets/images/logooperch.jpg";
@@ -19,6 +19,7 @@ const initialForm = {
 
 function Register() {
   const navigate = useNavigate();
+  const { register } = useAuth();
 
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState({});
@@ -110,11 +111,12 @@ function Register() {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    setServerError("");
 
-    if (!validateForm()) {
+    if (isSubmitting || !validateForm()) {
       return;
     }
+
+    setServerError("");
 
     const payload = {
       firstName: form.firstName.trim(),
@@ -131,7 +133,7 @@ function Register() {
     try {
       setIsSubmitting(true);
 
-      await authApi.register(payload);
+      await register(payload);
 
       navigate("/dashboard", { replace: true });
     } catch (error) {
@@ -223,6 +225,7 @@ function Register() {
                 error={errors.firstName}
                 required
                 autoComplete="given-name"
+                disabled={isSubmitting}
               />
 
               <Input
@@ -234,6 +237,7 @@ function Register() {
                 error={errors.lastName}
                 required
                 autoComplete="family-name"
+                disabled={isSubmitting}
               />
             </div>
 
@@ -247,6 +251,7 @@ function Register() {
               hint="3–50 characters. Letters, numbers, and underscores only."
               required
               autoComplete="username"
+              disabled={isSubmitting}
             />
 
             <Input
@@ -259,6 +264,7 @@ function Register() {
               error={errors.email}
               required
               autoComplete="email"
+              disabled={isSubmitting}
             />
 
             <Input
@@ -271,6 +277,7 @@ function Register() {
               error={errors.phoneNumber}
               hint="Optional"
               autoComplete="tel"
+              disabled={isSubmitting}
             />
 
             <div className="relative">
@@ -286,6 +293,7 @@ function Register() {
                 autoComplete="new-password"
                 className="pr-11"
                 wrapperClassName="relative"
+                disabled={isSubmitting}
               />
 
               <button
@@ -293,6 +301,7 @@ function Register() {
                 onClick={() => setShowPassword((current) => !current)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
                 className="absolute right-3 top-[37px] rounded p-1 text-text-secondary hover:text-navy-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-900"
+                disabled={isSubmitting}
               >
                 {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
@@ -311,6 +320,7 @@ function Register() {
                 autoComplete="new-password"
                 className="pr-11"
                 wrapperClassName="relative"
+                disabled={isSubmitting}
               />
 
               <button
@@ -324,6 +334,7 @@ function Register() {
                     : "Show confirm password"
                 }
                 className="absolute right-3 top-[37px] rounded p-1 text-text-secondary hover:text-navy-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-900"
+                disabled={isSubmitting}
               >
                 {showConfirmPassword ? (
                   <EyeOff size={18} />
