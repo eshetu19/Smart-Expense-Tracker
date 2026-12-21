@@ -19,6 +19,19 @@ const revokeRefreshToken = (tokenHash) =>
     { new: true }
   );
 
+const consumeRefreshTokenByHash = (tokenHash) =>
+  RefreshToken.findOneAndUpdate(
+    {
+      tokenHash,
+      revokedAt: null,
+      expiresAt: { $gt: new Date() },
+    },
+    {
+      $set: { revokedAt: new Date() },
+    },
+    { new: true }
+  );
+
 const revokeRefreshTokenById = (id) =>
   RefreshToken.findByIdAndUpdate(
     id,
@@ -47,6 +60,19 @@ const markPasswordResetTokenUsed = (id) =>
     { new: true }
   );
 
+const consumePasswordResetTokenByHash = (tokenHash) =>
+  PasswordResetToken.findOneAndUpdate(
+    {
+      tokenHash,
+      usedAt: null,
+      expiresAt: { $gt: new Date() },
+    },
+    {
+      $set: { usedAt: new Date() },
+    },
+    { new: true }
+  );
+
 const deletePasswordResetTokensByUser = (userId) =>
   PasswordResetToken.deleteMany({ user: userId });
 
@@ -63,6 +89,19 @@ const markEmailVerificationTokenUsed = (id) =>
     { new: true }
   );
 
+const consumeEmailVerificationTokenByHash = (tokenHash) =>
+  EmailVerificationToken.findOneAndUpdate(
+    {
+      tokenHash,
+      usedAt: null,
+      expiresAt: { $gt: new Date() },
+    },
+    {
+      $set: { usedAt: new Date() },
+    },
+    { new: true }
+  );
+
 const deleteEmailVerificationTokensByUser = (userId) =>
   EmailVerificationToken.deleteMany({ user: userId });
 
@@ -75,7 +114,7 @@ const deleteAllByUser = async (userId) => {
 };
 
 export default {
-  
+  consumeRefreshTokenByHash,  
   createRefreshToken,
   findRefreshTokenByHash,
   findActiveRefreshTokensByUser,
@@ -83,7 +122,7 @@ export default {
   revokeRefreshTokenById,
   revokeAllRefreshTokensByUser,
   deleteAllRefreshTokensByUser,
-  
+  consumeEmailVerificationTokenByHash,
   createPasswordResetToken,
   findPasswordResetTokenByHash,
   markPasswordResetTokenUsed,
@@ -93,6 +132,6 @@ export default {
   findEmailVerificationTokenByHash,
   markEmailVerificationTokenUsed,
   deleteEmailVerificationTokensByUser,
-  
+  consumePasswordResetTokenByHash,
   deleteAllByUser,
 };

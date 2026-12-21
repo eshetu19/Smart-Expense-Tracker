@@ -31,8 +31,7 @@ const emailVerificationTokenSchema= new mongoose.Schema(
 }
 )
 
-emailVerificationTokenSchema.index({expiresAt:1},{expiresAfterSecond:0})
-
+emailVerificationTokenSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 const EmailVerificationToken=mongoose.model('EmailVerificationToken',emailVerificationTokenSchema)
 
 export default EmailVerificationToken;

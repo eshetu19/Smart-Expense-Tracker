@@ -66,17 +66,20 @@ const verifyRefreshToken = async (rawToken) => {
 };
 
 const rotateRefreshToken = async (oldRawToken, user, deviceInfo = {}) => {
-  const oldToken = await verifyRefreshToken(oldRawToken);
+  const tokenHash = hashToken(oldRawToken);
 
-  await tokenRepository.revokeRefreshTokenById(oldToken._id);
+  const oldToken = await tokenRepository.consumeRefreshTokenByHash(tokenHash);
 
-  return await createRefreshToken(user, {
+  if (!oldToken) {
+    throw ApiError.unauthorized('Invalid, expired, or already used refresh token');
+  }
+
+  return createRefreshToken(user, {
     deviceName: oldToken.deviceName || deviceInfo.deviceName,
     ipAddress: deviceInfo.ipAddress,
     userAgent: deviceInfo.userAgent,
   });
 };
-
 const createPasswordResetToken = async (userId) => {
   const rawToken = generateRawToken();
   const tokenHash = hashToken(rawToken);
@@ -97,18 +100,19 @@ const createPasswordResetToken = async (userId) => {
 
 const consumePasswordResetToken = async (rawToken) => {
   const tokenHash = hashToken(rawToken);
-  const token = await tokenRepository.findPasswordResetTokenByHash(tokenHash);
 
-  if (!token) throw ApiError.badRequest('Invalid or expired reset token');
-  if (token.usedAt) throw ApiError.badRequest('Reset token already used');
-  if (token.expiresAt < new Date()) {
-    throw ApiError.badRequest('Reset token expired');
+  const token = await tokenRepository.consumePasswordResetTokenByHash(
+    tokenHash
+  );
+
+  if (!token) {
+    throw ApiError.badRequest('Invalid, expired, or already used reset token');
   }
-
-  await tokenRepository.markPasswordResetTokenUsed(token._id);
 
   return token;
 };
+
+
 
 const createEmailVerificationToken = async (userId) => {
   const rawToken = generateRawToken();
@@ -130,23 +134,19 @@ const createEmailVerificationToken = async (userId) => {
 
 const consumeEmailVerificationToken = async (rawToken) => {
   const tokenHash = hashToken(rawToken);
-  const token = await tokenRepository.findEmailVerificationTokenByHash(tokenHash);
+
+  const token = await tokenRepository.consumeEmailVerificationTokenByHash(
+    tokenHash
+  );
 
   if (!token) {
-    throw ApiError.badRequest('Invalid or expired verification token');
+    throw ApiError.badRequest(
+      'Invalid, expired, or already used verification token'
+    );
   }
-  if (token.usedAt) {
-    throw ApiError.badRequest('Verification token already used');
-  }
-  if (token.expiresAt < new Date()) {
-    throw ApiError.badRequest('Verification token expired');
-  }
-
-  await tokenRepository.markEmailVerificationTokenUsed(token._id);
 
   return token;
 };
-
 export default {
   signAccessToken,
   verifyAccessToken,
@@ -157,5 +157,6 @@ export default {
   consumePasswordResetToken,
   createEmailVerificationToken,
   consumeEmailVerificationToken,
+  
 };
 

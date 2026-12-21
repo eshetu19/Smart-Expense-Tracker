@@ -1,12 +1,13 @@
 import userRepository from '../repositories/user.repository.js';
-import userSettingsRepository from '../repositories/userSettings.repository.js';
+
 import tokenRepository from '../repositories/token.repository.js';
 import tokenService from './token.service.js';
 import userSettingsService from './userSettings.service.js';
 import emailService from './email.service.js';   
 import ApiError from '../utils/ApiError.js';
 import config from '../config/index.js';
-import { sanitizeFilter } from 'mongoose';
+import logger from '../utils/logger.js';
+
 
 const register = async (data , deviceInfo) =>{
     if(await userRepository.existsByEmail(data.email)){
@@ -30,15 +31,24 @@ if (data.phoneNumber) {
 
 const user = await userRepository.create(createData);
 
-await userSettingsService.getByUser(user._id);
-     await userSettingsService.getByUser(user._id);
+    await userSettingsService.getByUser(user._id);
 
     const {rawToken:verificationToken} = await 
     tokenService.createEmailVerificationToken(user._id)
 
     const verificationUrl=`${config.app.clientUrl}/verify-email?token=${verificationToken}`
-    await emailService.sendVerificationEmail(user, verificationUrl);
+    let verificationEmailSent = true;
 
+try {
+  await emailService.sendVerificationEmail(user, verificationUrl);
+} catch (err) {
+  verificationEmailSent = false;
+
+  logger.error('Registration verification email delivery failed', {
+    userId: String(user._id),
+    error: err.message,
+  });
+}
     const accessToken = tokenService.signAccessToken(user)
     const { rawToken: refreshToken, expiresAt: refreshTokenExpiresAt } =
     await tokenService.createRefreshToken(user, deviceInfo);
@@ -48,7 +58,7 @@ await userSettingsService.getByUser(user._id);
         accessToken,
         refreshToken,
         refreshTokenExpiresAt,
-        verificationUrl
+        verificationEmailSent,
     };
 };
 
@@ -129,25 +139,29 @@ const logoutAll = async (userId) =>{
     return {message:'Logged out from all device'}
 };
 
-const forgotPassword = async (email) =>{
-    const user = await userRepository.findByEmail(email)
+const forgotPassword = async (email) => {
+  const user = await userRepository.findByEmail(email);
 
-    const genericResponse = {
+  const genericResponse = {
     message:
       'If an account with that email exists, a password reset link has been sent.',
   };
 
   if (!user) return genericResponse;
 
-
   const { rawToken } = await tokenService.createPasswordResetToken(user._id);
   const resetUrl = `${config.app.clientUrl}/reset-password?token=${rawToken}`;
-   
-  await emailService.sendPasswordResetEmail(user, resetUrl);
-   return {
-    ...genericResponse,
-    resetUrl, 
-   };
+
+  try {
+    await emailService.sendPasswordResetEmail(user, resetUrl);
+  } catch (err) {
+    logger.error('Password reset email delivery failed', {
+      userId: String(user._id),
+      error: err.message,
+    });
+  }
+
+  return genericResponse;
 };
 
 
@@ -182,7 +196,7 @@ const sendEmailVerification = async (userId) => {
     
      return {
         message : 'Verification email sent',
-        verificationUrl
+       
      }
 
     

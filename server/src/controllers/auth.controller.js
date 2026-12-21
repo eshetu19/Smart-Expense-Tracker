@@ -49,7 +49,9 @@ export const register = asyncHandler(async (req, res) => {
         accessToken: result.accessToken,
         expiresAt: result.refreshTokenExpiresAt,
       },
-      'Account created successfully'
+      result.verificationEmailSent
+  ? 'Account created successfully. Verification email sent.'
+  : 'Account created successfully, but verification email could not be sent. Please request another verification email.'
     )
   );
 });

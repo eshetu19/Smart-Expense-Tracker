@@ -34,6 +34,7 @@ router.post(
 
 router.post(
   '/refresh',
+  rateLimiter.authLimiter,
   validate(refreshSchema),
   authController.refresh
 );
@@ -71,12 +72,6 @@ router.post(
   authController.logoutAll
 );
 
-router.post(
-  '/resend-verification-email',
-  authMiddleware,
-  validate(resendVerificationSchema),
-  authController.resendVerification
-);
 router.post(
   '/resend-verification-email',
   authMiddleware,

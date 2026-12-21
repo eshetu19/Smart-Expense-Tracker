@@ -44,6 +44,13 @@ const getTransporter = () => {
   return transporter;
 };
 
+const escapeHtml = (value) =>
+  String(value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 
 const renderTemplate = async (templateName, vars) => {
   const filePath = path.join(TEMPLATES_DIR, `${templateName}.html`);
@@ -55,9 +62,13 @@ const renderTemplate = async (templateName, vars) => {
     throw new Error(`Email template not found: ${templateName}`);
   }
 
-  return html.replace(/\{\{\s*(\w+)\s*\}\}/g, (match, key) => {
-    return vars[key] !== undefined && vars[key] !== null ? String(vars[key]) : '';
-  });
+ return html.replace(/\{\{\s*(\w+)\s*\}\}/g, (match, key) => {
+  const value = vars[key];
+
+  return value !== undefined && value !== null
+    ? escapeHtml(value)
+    : '';
+});
 };
 
 
@@ -79,7 +90,6 @@ const sendMail = async ({ to, subject, html, text }) => {
   }
 };
 
-
 const sendVerificationEmail = async (user, verificationUrl) => {
   const html = await renderTemplate('verifyEmail', {
     firstName: user.firstName,
@@ -89,20 +99,11 @@ const sendVerificationEmail = async (user, verificationUrl) => {
     expiryHours: 24,
   });
 
-  try {
-    await sendMail({
-      to: user.email,
-      subject: `Verify your email for ${config.app.name}`,
-      html,
-    });
-  } catch (err) {
-    
-    logger.error('Verification email failed', {
-      userId: String(user._id),
-      email: user.email,
-      error: err.message,
-    });
-  }
+  return sendMail({
+    to: user.email,
+    subject: `Verify your email for ${config.app.name}`,
+    html,
+  });
 };
 
 
@@ -115,21 +116,12 @@ const sendPasswordResetEmail = async (user, resetUrl) => {
     expiryMinutes: 60,
   });
 
-  try {
-    await sendMail({
-      to: user.email,
-      subject: `Reset your password for ${config.app.name}`,
-      html,
-    });
-  } catch (err) {
-    logger.error('Password reset email failed', {
-      userId: String(user._id),
-      email: user.email,
-      error: err.message,
-    });
-  }
+  return sendMail({
+    to: user.email,
+    subject: `Reset your password for ${config.app.name}`,
+    html,
+  });
 };
-
 
 const sendWelcomeEmail = async (user) => {
   const html = await renderTemplate('welcome', {
