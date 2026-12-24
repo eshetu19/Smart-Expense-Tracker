@@ -10,13 +10,12 @@ const objectIdField = z
 export const createCategorySchema = z
   .object({
     name: z
-      .string({ required_error: 'Category name is required' })
+      .string({ error: 'Category name is required' })
       .min(1, 'Category name cannot be empty')
       .max(50, 'Category name is too long'),
 
     transactionType: z.enum(Object.values(TRANSACTION_TYPES), {
-      required_error: 'Transaction type is required',
-      invalid_type_error: 'Invalid transaction type',
+      error: (issue) => issue.input === undefined ? 'Transaction type is required' : 'Invalid transaction type',
     }),
 
     icon: z.string().max(100).nullable().optional(),
