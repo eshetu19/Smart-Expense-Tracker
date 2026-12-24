@@ -65,7 +65,7 @@ export const changeGoalStatusSchema = z
       .string({ error: 'Status is required' })
       .refine(
         (status) => changeableGoalStatuses.includes(status),
-        { error: 'Status must be PAUSED, ACTIVE, or CANCELLED' }
+        { message: 'Status must be PAUSED, ACTIVE, or CANCELLED' }
       ),
   })
   .strict();
