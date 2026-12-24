@@ -133,9 +133,14 @@ function Register() {
     try {
       setIsSubmitting(true);
 
-      await register(payload);
+      const result = await register(payload);
 
-      navigate("/dashboard", { replace: true });
+    navigate("/verify-email", {
+     replace: true,
+   state: {
+     registrationMessage: result.message,
+    },
+});
     } catch (error) {
       const responseData = error.response?.data;
 

@@ -334,6 +334,17 @@ const summaryByType = async (userId, startDate, endDate) => {
   );
 };
 
+
+const summaryByTypeByCurrency = async (userId, startDate, endDate) => {
+  return transactionRepository.sumByTypeInRangeByCurrency(
+    userId,
+    startDate,
+    endDate
+  );
+};
+
+
+
 const summaryByCategory = async (
   userId,
   startDate,
@@ -374,6 +385,7 @@ export default {
   byCategory,
   byDateRange,
   summaryByType,
+  summaryByTypeByCurrency,
   summaryByCategory,
   summaryByAccount,
   monthlyTotals,

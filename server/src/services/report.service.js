@@ -411,28 +411,84 @@ const processPending = async () => {
 };
 
 
+
 const dashboard = async (userId) => {
   const now = new Date();
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59);
+  const monthEnd = new Date(
+    now.getFullYear(),
+    now.getMonth() + 1,
+    0,
+    23,
+    59,
+    59
+  );
 
-  const [byType, recentTransactions, activeBudgets, activeGoals] = await Promise.all([
-    transactionService.summaryByType(userId, monthStart, monthEnd),
+  const [
+    groupedTotals,
+    recentTransactions,
+    activeBudgets,
+    activeGoals,
+  ] = await Promise.all([
+    transactionService.summaryByTypeByCurrency(
+      userId,
+      monthStart,
+      monthEnd
+    ),
     transactionService.recent(userId, 5),
     budgetService.getActive(userId),
-    savingsGoalService.list(userId, { status: GOAL_STATUSES.ACTIVE }),
+    savingsGoalService.list(userId, {
+      status: GOAL_STATUSES.ACTIVE,
+    }),
   ]);
 
+  const currencyMap = new Map();
+
+  for (const row of groupedTotals) {
+    const currency = row._id.currency;
+
+    if (!currencyMap.has(currency)) {
+      currencyMap.set(currency, {
+        currency,
+        income: { total: 0, count: 0 },
+        expense: { total: 0, count: 0 },
+      });
+    }
+
+    const summary = currencyMap.get(currency);
+
+    if (row._id.type === TRANSACTION_TYPES.INCOME) {
+      summary.income = {
+        total: row.total,
+        count: row.count,
+      };
+    }
+
+    if (row._id.type === TRANSACTION_TYPES.EXPENSE) {
+      summary.expense = {
+        total: row.total,
+        count: row.count,
+      };
+    }
+  }
+
+  const currencies = Array.from(currencyMap.values()).map((summary) => ({
+    ...summary,
+    netCents: summary.income.total - summary.expense.total,
+  }));
+
   return {
-    period: { startDate: monthStart, endDate: monthEnd },
-    income: byType.INCOME,
-    expense: byType.EXPENSE,
-    netCents: byType.INCOME.total - byType.EXPENSE.total,
+    period: {
+      startDate: monthStart,
+      endDate: monthEnd,
+    },
+    currencies,
     recentTransactions,
     activeBudgetsCount: activeBudgets.length,
     activeGoalsCount: activeGoals.length,
   };
 };
+
 
 
 const incomeExpense = async (userId, startDate, endDate) => {

@@ -9,6 +9,7 @@ const AUTH_ENDPOINT = "/auth";
 
 const getResponseData = (response) => response.data.data;
 
+
 const register = async (userData, config = {}) => {
   const response = await apiClient.post(
     `${AUTH_ENDPOINT}/register`,
@@ -20,8 +21,12 @@ const register = async (userData, config = {}) => {
 
   setAccessToken(data.accessToken);
 
-  return data;
+  return {
+    ...data,
+    message: response.data.message,
+  };
 };
+
 
 const login = async (credentials, config = {}) => {
   const response = await apiClient.post(

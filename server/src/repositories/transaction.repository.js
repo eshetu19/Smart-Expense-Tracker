@@ -179,6 +179,66 @@ const sumByTypeInRange = async (userId, startDate, endDate) => {
   return summary;
 };
 
+
+const sumByTypeInRangeByCurrency = async (userId, startDate, endDate) => {
+  return Transaction.aggregate([
+    {
+      $match: {
+        user: new mongoose.Types.ObjectId(userId),
+        transactionDate: {
+          $gte: new Date(startDate),
+          $lte: new Date(endDate),
+        },
+        status: TRANSACTION_STATUSES.COMPLETED,
+      },
+    },
+    {
+      $lookup: {
+        from: 'accounts',
+        let: {
+          accountId: {
+            $cond: [
+              { $eq: ['$transactionType', TRANSACTION_TYPES.INCOME] },
+              '$toAccount',
+              '$fromAccount',
+            ],
+          },
+        },
+        pipeline: [
+          {
+            $match: {
+              $expr: { $eq: ['$_id', '$$accountId'] },
+            },
+          },
+          {
+            $project: { currency: 1 },
+          },
+        ],
+        as: 'account',
+      },
+    },
+    { $unwind: '$account' },
+    {
+      $group: {
+        _id: {
+          currency: '$account.currency',
+          type: '$transactionType',
+        },
+        total: { $sum: '$amountCents' },
+        count: { $sum: 1 },
+      },
+    },
+    {
+      $sort: {
+        '_id.currency': 1,
+        '_id.type': 1,
+      },
+    },
+  ]);
+};
+
+
+
 const sumByCategoryInRange = (userId, startDate, endDate, transactionType) => {
   const match = {
     user: new mongoose.Types.ObjectId(userId),
@@ -319,6 +379,7 @@ export default {
   findByCategory,
   findByDateRange,
   sumByTypeInRange,
+  sumByTypeInRangeByCurrency,
   sumByCategoryInRange,
   sumByAccountInRange,
   monthlyTotals,

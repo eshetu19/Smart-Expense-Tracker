@@ -35,10 +35,14 @@ export function AuthProvider({ children }) {
     return loadProfile();
   }, [loadProfile]);
 
-  const register = useCallback(async (registrationData) => {
-    await authApi.register(registrationData);
-    return loadProfile();
-  }, [loadProfile]);
+ 
+const register = useCallback(async (registrationData) => {
+  const registrationResult = await authApi.register(registrationData);
+  await loadProfile();
+
+  return registrationResult;
+}, [loadProfile]);
+
 
   const logout = useCallback(async () => {
     try {
@@ -102,6 +106,7 @@ export function AuthProvider({ children }) {
     login,
     register,
     logout,
+    refreshProfile: loadProfile,
   }), [
     user,
     settings,
@@ -109,6 +114,7 @@ export function AuthProvider({ children }) {
     login,
     register,
     logout,
+    loadProfile
   ]);
 
   return (
