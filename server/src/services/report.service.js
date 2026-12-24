@@ -246,9 +246,8 @@ const buildMonthlySummary = async (userId, filters) => {
 
 const buildCategoryBreakdown = async (userId, filters) => {
   const { startDate, endDate, transactionType } = filters;
-  const currency = await userSettingsService.getPreferredCurrency(userId);
 
-  const rows = await transactionService.summaryByCategory(
+  const rows = await transactionService.summaryByCategoryByCurrency(
     userId,
     startDate,
     endDate,
@@ -258,14 +257,16 @@ const buildCategoryBreakdown = async (userId, filters) => {
   const dataRows = rows.map((row) => [
     row.category?.name ?? 'Uncategorized',
     String(row.count),
-    formatCents(row.total, currency),
+    formatCents(row.total, row.currency),
   ]);
 
   return {
     title: `Category Breakdown (${formatDate(startDate)} – ${formatDate(endDate)})`,
     sections: [
       {
-        heading: transactionType ? `${transactionType} by category` : 'By category',
+        heading: transactionType
+          ? `${transactionType} by category`
+          : 'By category',
         headers: ['Category', 'Transactions', 'Total'],
         rows: dataRows,
       },
@@ -503,13 +504,19 @@ const incomeExpense = async (userId, startDate, endDate) => {
 };
 
 
-const categoryBreakdown = async (userId, startDate, endDate, transactionType = null) => {
-  const items = await transactionService.summaryByCategory(
+const categoryBreakdown = async (
+  userId,
+  startDate,
+  endDate,
+  transactionType = null
+) => {
+  const items = await transactionService.summaryByCategoryByCurrency(
     userId,
     startDate,
     endDate,
     transactionType
   );
+
   return {
     startDate,
     endDate,
@@ -517,6 +524,8 @@ const categoryBreakdown = async (userId, startDate, endDate, transactionType = n
     items,
   };
 };
+
+
 
 
 const accountSummary = async (userId, accountId, startDate, endDate) => {

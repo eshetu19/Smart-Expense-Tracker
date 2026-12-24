@@ -359,6 +359,22 @@ const summaryByCategory = async (
   );
 };
 
+const summaryByCategoryByCurrency = async (
+  userId,
+  startDate,
+  endDate,
+  transactionType = null
+) => {
+  return transactionRepository.sumByCategoryInRangeByCurrency(
+    userId,
+    startDate,
+    endDate,
+    transactionType
+  );
+};
+
+
+
 const summaryByAccount = async (userId, accountId, startDate, endDate) => {
   await accountService.checkOwnership(accountId, userId);
   return await transactionRepository.sumByAccountInRange(
@@ -394,6 +410,7 @@ export default {
   summaryByType,
   summaryByTypeByCurrency,
   summaryByCategory,
+  summaryByCategoryByCurrency,
   summaryByAccount,
   monthlyTotals,
   monthlyTotalsByCurrency,

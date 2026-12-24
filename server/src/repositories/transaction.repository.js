@@ -283,6 +283,99 @@ const sumByCategoryInRange = (userId, startDate, endDate, transactionType) => {
   ]);
 };
 
+const sumByCategoryInRangeByCurrency = (
+  userId,
+  startDate,
+  endDate,
+  transactionType
+) => {
+  const match = {
+    user: new mongoose.Types.ObjectId(userId),
+    transactionDate: {
+      $gte: new Date(startDate),
+      $lte: new Date(endDate),
+    },
+    status: TRANSACTION_STATUSES.COMPLETED,
+  };
+
+  if (transactionType) match.transactionType = transactionType;
+
+  return Transaction.aggregate([
+    { $match: match },
+    {
+      $lookup: {
+        from: 'accounts',
+        let: {
+          accountId: {
+            $cond: [
+              { $eq: ['$transactionType', TRANSACTION_TYPES.INCOME] },
+              '$toAccount',
+              '$fromAccount',
+            ],
+          },
+        },
+        pipeline: [
+          {
+            $match: {
+              $expr: { $eq: ['$_id', '$$accountId'] },
+            },
+          },
+          {
+            $project: {
+              currency: 1,
+            },
+          },
+        ],
+        as: 'account',
+      },
+    },
+    { $unwind: '$account' },
+    {
+      $group: {
+        _id: {
+          category: '$category',
+          currency: '$account.currency',
+        },
+        total: { $sum: '$amountCents' },
+        count: { $sum: 1 },
+      },
+    },
+    {
+      $lookup: {
+        from: 'categories',
+        localField: '_id.category',
+        foreignField: '_id',
+        as: 'category',
+      },
+    },
+    {
+      $unwind: {
+        path: '$category',
+        preserveNullAndEmptyArrays: true,
+      },
+    },
+    {
+      $project: {
+        _id: '$_id.category',
+        currency: '$_id.currency',
+        total: 1,
+        count: 1,
+        'category.name': 1,
+        'category.color': 1,
+        'category.icon': 1,
+      },
+    },
+    {
+      $sort: {
+        currency: 1,
+        total: -1,
+      },
+    },
+  ]);
+};
+
+
+
 const sumByAccountInRange = (userId, accountId, startDate, endDate) => {
   return Transaction.aggregate([
     {
@@ -418,9 +511,10 @@ export default {
   findByDateRange,
   sumByTypeInRange,
   sumByTypeInRangeByCurrency,
+  sumByCategoryInRangeByCurrency,
   sumByCategoryInRange,
   sumByAccountInRange,
-  monthlyTotals,
+  
   monthlyTotalsByCurrency,
   countByAccount,
   countByCategory,
