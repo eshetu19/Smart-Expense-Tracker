@@ -10,7 +10,8 @@
     "seed": "node src/scripts/seed.js",
     "db:audit": "node scripts/auditDatabase.js",
     "test": "node --test",
-    "check": "node src/scripts/checkSyntax.js"
+    "check": "node src/scripts/checkSyntax.js",
+    "db:migrate": "node scripts/migrateDatabase.js"
   },
   "dependencies": {
     "bcryptjs": "^3.0.3",
