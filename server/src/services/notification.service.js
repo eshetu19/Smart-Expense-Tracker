@@ -118,6 +118,16 @@ const countUnread = async (userId) => {
   return await notificationRepository.countUnreadByUser(userId);
 };
 
+const existsForEntity = async (userId, notificationType, entityId, since) =>
+  Boolean(
+    await notificationRepository.existsByUserTypeEntitySince(
+      userId,
+      notificationType,
+      entityId,
+      since
+    )
+  );
+
 
 const getById = async (notificationId, userId) => {
   const notification = await notificationRepository.findByIdAndUser(
@@ -182,6 +192,7 @@ export default {
   list,
   listUnread,
   countUnread,
+  existsForEntity,
   getById,
   markAsRead,
   markAllRead,

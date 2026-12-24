@@ -19,7 +19,7 @@ const savingsGoalSchema=new mongoose.Schema(
             type:String,
             required: [true, 'Goal name is required'],
             trim: true,
-            maxtlength: 100
+            maxlength: 100
         },
         description: {
             type: String,
@@ -31,6 +31,7 @@ const savingsGoalSchema=new mongoose.Schema(
             type: Number,
             required: [true, 'Target amount is required'],
             min: [1, 'Target amount must be greater than 0'],
+            max: [1_000_000_000, 'Target amount is too large'],
         },
 
        targetDate: {

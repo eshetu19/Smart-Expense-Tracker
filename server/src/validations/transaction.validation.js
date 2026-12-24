@@ -23,16 +23,15 @@ const tagsInputField = z
 export const createTransactionSchema = z
   .object({
     transactionType: z.enum(Object.values(TRANSACTION_TYPES), {
-      required_error: 'Transaction type is required',
-      invalid_type_error: 'Transaction type must be INCOME or EXPENSE',
+      error: (issue) => issue.input === undefined ? 'Transaction type is required' : 'Transaction type must be INCOME or EXPENSE',
     }),
     amountCents: z
-      .number({ required_error: 'Amount is required' })
+      .number({ error: 'Amount is required' })
       .int('Amount must be a whole number of cents')
       .positive('Amount must be greater than 0')
       .max(1_000_000_000, 'Amount is too large'),
     title: z
-      .string({ required_error: 'Title is required' })
+      .string({ error: 'Title is required' })
       .min(1, 'Title cannot be empty')
       .max(150, 'Title is too long'),
     description: z.string().max(2000, 'Description is too long').nullable().optional(),
@@ -40,7 +39,7 @@ export const createTransactionSchema = z
     fromAccount: objectIdField.nullable().optional(),
     toAccount: objectIdField.nullable().optional(),
     transactionDate: z
-      .string({ required_error: 'Transaction date is required' })
+      .string({ error: 'Transaction date is required' })
       .refine((v) => !isNaN(new Date(v).getTime()), 'Transaction date must be a valid date'),
     status: z.enum(Object.values(TRANSACTION_STATUSES)).optional(),
     paymentMethod: z.string().max(50, 'Payment method is too long').nullable().optional(),
@@ -125,7 +124,19 @@ export const listTransactionsQuerySchema = z.object({
     .optional()
     .default('transactionDate'),
   sortOrder: z.enum(['asc', 'desc']).optional().default('desc'),
-});
+})
+  .refine(
+    (data) =>
+      !data.startDate || !data.endDate ||
+      new Date(data.startDate) <= new Date(data.endDate),
+    { message: 'End date must be on or after start date', path: ['endDate'] }
+  )
+  .refine(
+    (data) =>
+      data.minAmount === undefined || data.maxAmount === undefined ||
+      data.minAmount <= data.maxAmount,
+    { message: 'Maximum amount must be greater than or equal to minimum amount', path: ['maxAmount'] }
+  );
 
 
 export const transactionIdSchema = z.object({ id: objectIdField }).strict();
@@ -150,12 +161,15 @@ export const recentTransactionsQuerySchema = z.object({
 
 export const summaryQuerySchema = z.object({
   startDate: z
-    .string({ required_error: 'Start date is required' })
+    .string({ error: 'Start date is required' })
     .refine((v) => !isNaN(new Date(v).getTime()), 'Invalid start date'),
   endDate: z
-    .string({ required_error: 'End date is required' })
+    .string({ error: 'End date is required' })
     .refine((v) => !isNaN(new Date(v).getTime()), 'Invalid end date'),
-});
+}).refine(
+  (data) => new Date(data.startDate) <= new Date(data.endDate),
+  { message: 'End date must be on or after start date', path: ['endDate'] }
+);
 
 
 export const categorySummaryQuerySchema = summaryQuerySchema.extend({
@@ -165,13 +179,16 @@ export const categorySummaryQuerySchema = summaryQuerySchema.extend({
 
 export const dateRangeQuerySchema = z.object({
   startDate: z
-    .string({ required_error: 'Start date is required' })
+    .string({ error: 'Start date is required' })
     .refine((v) => !isNaN(new Date(v).getTime()), 'Invalid start date'),
   endDate: z
-    .string({ required_error: 'End date is required' })
+    .string({ error: 'End date is required' })
     .refine((v) => !isNaN(new Date(v).getTime()), 'Invalid end date'),
   status: z.enum(Object.values(TRANSACTION_STATUSES)).optional(),
-});
+}).refine(
+  (data) => new Date(data.startDate) <= new Date(data.endDate),
+  { message: 'End date must be on or after start date', path: ['endDate'] }
+);
 
 
 export const monthlyTotalsQuerySchema = z.object({

@@ -14,6 +14,15 @@ import {
   TRANSACTION_STATUSES,
 } from '../config/constants.js';
 
+const toEndOfDay = (value) => {
+  const date = new Date(value);
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    date.setUTCHours(23, 59, 59, 999);
+  }
+  return date;
+};
+
+
 const computeEndDate = (startDate, period) => {
   const start = new Date(startDate);
 
@@ -37,7 +46,7 @@ const computeEndDate = (startDate, period) => {
       break;
 
     case PERIODS.YEARLY:
-      end = new Date(Date.UTC(year + 1, month + 1, 0, 23, 59, 59, 999));
+      end = new Date(Date.UTC(year, 11, 31, 23, 59, 59, 999));
       break;
 
     default:
@@ -65,7 +74,7 @@ const nextPeriodStart = (currentStart, period) => {
       return new Date(Date.UTC(year, month + 1, 1, 0, 0, 0, 0));
 
     case PERIODS.YEARLY:
-      return new Date(Date.UTC(year + 1, month, 1, 0, 0, 0, 0));
+      return new Date(Date.UTC(year + 1, 0, 1, 0, 0, 0, 0));
 
     default:
       throw ApiError.badRequest(`Unknown period: ${period}`);
@@ -92,6 +101,9 @@ const create = async (userId, data) => {
         'Budgets can only be set for EXPENSE categories'
       );
     }
+    if (!category.isActive) {
+      throw ApiError.badRequest('Cannot create a budget for an inactive category');
+    }
   }
 
   const userSettings = await userSettingsService.getByUser(userId);
@@ -105,7 +117,9 @@ const create = async (userId, data) => {
     userSettings.defaultBudgetAlertPercentage ??
     80;
 
-  const endDate = data.endDate ?? computeEndDate(data.startDate, data.period);
+  const endDate = data.endDate
+    ? toEndOfDay(data.endDate)
+    : computeEndDate(data.startDate, data.period);
 
   if (new Date(endDate) < new Date(data.startDate)) {
     throw ApiError.badRequest('End date must be on or after start date');
@@ -115,6 +129,7 @@ const create = async (userId, data) => {
     userId,
     data.categoryId ?? null,
     data.startDate,
+    endDate,
     currency
   );
 
@@ -181,7 +196,11 @@ const update = async (budgetId, userId, data) => {
   for (const field of allowedFields) {
     if (data[field] !== undefined) {
       updates[field] =
-        field === 'name' ? data[field].trim() : data[field];
+        field === 'name'
+          ? data[field].trim()
+          : field === 'endDate'
+          ? toEndOfDay(data[field])
+          : data[field];
     }
   }
 
@@ -195,6 +214,9 @@ const update = async (budgetId, userId, data) => {
       throw ApiError.badRequest(
         'Budgets can only be set for EXPENSE categories'
       );
+    }
+    if (!category.isActive) {
+      throw ApiError.badRequest('Cannot assign an inactive category to a budget');
     }
 
     updates.category = data.categoryId;
@@ -220,6 +242,7 @@ const update = async (budgetId, userId, data) => {
         ? updates.category
         : existing.category,
       finalStart,
+      finalEnd,
       existing.currency
     );
 
@@ -327,6 +350,14 @@ const checkAlerts = async (userId, transaction) => {
         : 0;
 
     if (spend.totalCents >= budget.amountCents) {
+      const alreadyNotified = await notificationService.existsForEntity(
+        userId,
+        NOTIFICATION_TYPES.BUDGET_EXCEEDED,
+        budget._id,
+        budget.startDate
+      );
+      if (alreadyNotified) continue;
+
       await notificationService.create({
         user: userId,
         title: `Budget exceeded: ${budget.name}`,
@@ -340,6 +371,14 @@ const checkAlerts = async (userId, transaction) => {
         },
       });
     } else if (percentUsed >= budget.alertPercentage) {
+      const alreadyNotified = await notificationService.existsForEntity(
+        userId,
+        NOTIFICATION_TYPES.BUDGET_ALERT,
+        budget._id,
+        budget.startDate
+      );
+      if (alreadyNotified) continue;
+
       await notificationService.create({
         user: userId,
         title: `Budget alert: ${budget.name}`,
@@ -364,8 +403,6 @@ const renewExpired = async () => {
 
   for (const budget of expired) {
     try {
-      await budgetRepository.deactivate(budget._id);
-
       const newStart = nextPeriodStart(budget.startDate, budget.period);
       const newEnd = computeEndDate(newStart, budget.period);
 
@@ -391,6 +428,7 @@ const renewExpired = async () => {
         isActive: true,
       });
 
+      await budgetRepository.deactivate(budget._id);
       renewed++;
     } catch (err) {
       logger.error('Budget renewal failed', {

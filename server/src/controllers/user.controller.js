@@ -4,6 +4,7 @@ import { fileService } from '../services/index.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
+import logger from '../utils/logger.js';
 
 
 export const getMe = asyncHandler(async (req, res) => {
@@ -58,10 +59,23 @@ export const updateAvatar = asyncHandler(async (req, res) => {
   });
 
   
-  const user = await userService.updateProfileImage(
-    req.user.userId,
-    fileMeta.filePath
-  );
+  let user;
+  try {
+    user = await userService.updateProfileImage(
+      req.user.userId,
+      fileMeta.filePath
+    );
+  } catch (err) {
+    try {
+      await fileService.deleteFile(fileMeta.filePath);
+    } catch (cleanupError) {
+      logger.warn('Failed to clean up avatar after profile update failure', {
+        userId: String(req.user.userId),
+        error: cleanupError.message,
+      });
+    }
+    throw err;
+  }
 
   
   const avatarUrl = fileService.buildPublicUrl(fileMeta.filePath);

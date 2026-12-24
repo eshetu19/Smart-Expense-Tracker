@@ -24,7 +24,9 @@ const userSettingsSchema = new mongoose.Schema(
         default: DEFAULTS.CURRENCY,
         uppercase:true,
         trim:true,
-        maxlenght:3
+        minlength:3,
+        maxlength:3,
+        match: [/^[A-Z]{3}$/, 'Currency must be a 3-letter uppercase code']
     },
     language:{
         type:String,
@@ -94,15 +96,17 @@ const userSettingsSchema = new mongoose.Schema(
     versionKey: false,
 }
 )
-userSettingsSchema.methods.isQuietHours = function(currentHour) {
-    if (!this.quietHoursEnabled)return false; 
-    const [startH]=this.quietHoursStart.split(':').map(number);
-    const [endH]=this.quietHoursEnd.split(':').map(number);
+userSettingsSchema.methods.isQuietHours = function(currentMinutes) {
+  if (!this.quietHoursEnabled) return false;
 
-    if(startH>endH){
-        return currentHour >= startH && currentHour < endH;
-    }
-     return currentHour >= startH || currentHour < endH;
+  const [startHour, startMinute] = this.quietHoursStart.split(':').map(Number);
+  const [endHour, endMinute] = this.quietHoursEnd.split(':').map(Number);
+  const start = startHour * 60 + startMinute;
+  const end = endHour * 60 + endMinute;
+
+  if (start === end) return false;
+  if (start > end) return currentMinutes >= start || currentMinutes < end;
+  return currentMinutes >= start && currentMinutes < end;
 }
 
 userSettingsSchema.statics.findByUser = function (userId) {

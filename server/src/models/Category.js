@@ -1,5 +1,5 @@
 import mongoose from 'mongoose'
-import  TRANSACTION_TYPES from '../config/constants.js'
+import { TRANSACTION_TYPES } from '../config/constants.js'
 
 
 const categorySchema=new mongoose.Schema(

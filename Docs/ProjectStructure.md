@@ -118,7 +118,9 @@ smart-expense-tracker/
 │ │ │ ├── upload.js # File handling helpers
 │ │ │ ├── pagination.js # Pagination helper
 │ │ │ ├── logger.js # Winston logger
-│ │ │ └── helpers.js
+│ │ │ ├── helpers.js
+│ │ │ ├── recurrence.js
+│ │ │ └── transactionBalance.js
 │ │ │
 │ │ ├── constants/ # App-wide enums
 │ │ │ ├── index.js
@@ -141,6 +143,10 @@ smart-expense-tracker/
 │ │ │ ├── welcome.html
 │ │ │ └── budgetAlert.html
 │ │ │
+│ │ ├── scripts/
+│ │ │ ├── seed.js
+│ │ │ └── checkSyntax.js
+│ │ │
 │ │ ├── app.js # Express app setup
 │ │ └── server.js # Entry point (DB + listen)
 │ │
@@ -154,6 +160,10 @@ smart-expense-tracker/
 │ │
 │ ├── tests/
 │ │ ├── unit/
+│ │ │ ├── recurrence.test.js
+│ │ │ ├── transactionBalance.test.js
+│ │ │ ├── userSettings.test.js
+│ │ │ └── reportExport.test.js
 │ │ ├── integration/
 │ │ └── setup.js
 │ │
@@ -176,6 +186,9 @@ smart-expense-tracker/
 │ ├── api.md
 │ └── database.md
 │
+├── .github/
+│ └── workflows/
+│   └── backend-checks.yml
 ├── .gitignore
 ├── LICENSE
 └── README.md

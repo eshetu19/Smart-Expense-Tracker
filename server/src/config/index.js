@@ -23,7 +23,7 @@ const optional = (key, fallback) => {
 
 const toNumber = (value, key) => {
   const n = Number(value);
-  if (Number.isNaN(n)) {
+  if (!Number.isFinite(n)) {
     throw new Error(` Env var ${key} must be a number, got: ${value}`);
   }
   return n;
@@ -85,7 +85,10 @@ const config = {
   },
 
   cors: {
-    origin: optional('CORS_ORIGIN', 'http://localhost:5173').split(','),
+    origin: optional('CORS_ORIGIN', 'http://localhost:5173')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
   },
 
   mail: {

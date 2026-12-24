@@ -40,8 +40,19 @@ const sumByGoal = async (savingsGoalId) => {
     },
     { $unwind: '$transaction' },
     {
+      $lookup: {
+        from: 'savingsgoals',
+        localField: 'savingsGoal',
+        foreignField: '_id',
+        as: 'goal',
+      },
+    },
+    { $unwind: '$goal' },
+    {
       $match: {
         'transaction.status': 'COMPLETED',
+        'transaction.transactionType': 'INCOME',
+        $expr: { $eq: ['$transaction.toAccount', '$goal.account'] },
       },
     },
     {
@@ -75,8 +86,8 @@ const deleteAllByGoal = (savingsGoalId) =>
 const deleteAllByGoals = (goalIds) =>
   SavingsContribution.deleteMany({ savingsGoal: { $in: goalIds } });
 
-const deleteByTransactions=(transactionIds)=>
-  SavingsContribution.deleteMany({transaction:{$in:{transactionIds}}})
+const deleteByTransactions = (transactionIds) =>
+  SavingsContribution.deleteMany({ transaction: { $in: transactionIds } });
 
 
 export default {

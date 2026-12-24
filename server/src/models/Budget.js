@@ -28,11 +28,13 @@ const budgetSchema = new mongoose.Schema(
             trim: true,
             minlength: 3,
             maxlength: 3,
+            match: [/^[A-Z]{3}$/, 'Currency must be a 3-letter uppercase code'],
            },
         amountCents: {
             type: Number,
             required: [true,'Budget amount is required'],
-            min: [1,'Budget amount must be greater than 0']
+            min: [1,'Budget amount must be greater than 0'],
+            max: [1_000_000_000, 'Budget amount is too large']
 
         },
         period: {
@@ -74,7 +76,7 @@ budgetSchema.index({user:1,isActive:1})
 budgetSchema.index({category:1})
 budgetSchema.index(
   { user: 1, category: 1, period: 1, startDate: 1, currency: 1 },
-  { unique: true }
+  { unique: true, partialFilterExpression: { isActive: true } }
 );
 budgetSchema.virtual('amount').get(function(){
     return this.amountCents/100

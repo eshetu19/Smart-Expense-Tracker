@@ -69,6 +69,11 @@ router.get('/budget-performance', reportController.budgetPerformance);
 
 router.get('/savings-progress', reportController.savingsProgress);
 
+router.get(
+  '/:id/download',
+  validate(reportIdSchema, 'params'),
+  reportController.download
+);
 
 router.get(
   '/:id',

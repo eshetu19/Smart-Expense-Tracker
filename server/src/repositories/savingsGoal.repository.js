@@ -35,6 +35,9 @@ const countByUser = async (userId) =>
 const countActiveByUser = async (userId) =>
   SavingsGoal.countDocuments({ user: userId, status: GOAL_STATUSES.ACTIVE });
 
+const countByAccount = (accountId, userId) =>
+  SavingsGoal.countDocuments({ account: accountId, user: userId });
+
 const create = (data) => SavingsGoal.create(data);
 
 const save = (goal) => goal.save();
@@ -46,6 +49,13 @@ const updateStatus = (id, status) =>
   SavingsGoal.findByIdAndUpdate(
     id,
     { status },
+    { new: true, runValidators: true }
+  );
+
+const completeIfActive = (id) =>
+  SavingsGoal.findOneAndUpdate(
+    { _id: id, status: GOAL_STATUSES.ACTIVE },
+    { $set: { status: GOAL_STATUSES.COMPLETED } },
     { new: true, runValidators: true }
   );
 
@@ -68,10 +78,12 @@ export default {
   findByAccount,
   countByUser,
   countActiveByUser,
+  countByAccount,
   create,
   save,
   updateById,
   updateStatus,
+  completeIfActive,
   markCompleted,
   deleteById,
   deleteAllByUser,

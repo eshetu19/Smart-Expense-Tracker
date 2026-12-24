@@ -7,6 +7,17 @@ import {
   LIMITS,
 } from '../config/constants.js';
 
+const toEndDate = (value) => {
+  const date = new Date(value);
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    date.setUTCHours(23, 59, 59, 999);
+  }
+  return date;
+};
+
+const escapeRegex = (value) =>
+  value.replace(/[.*+?^${}()|[\]\\]/g, (match) => `\\${match}`);
+
 const buildFilterQuery = (userId, options = {}) => {
   const {
     transactionType,
@@ -36,19 +47,19 @@ const buildFilterQuery = (userId, options = {}) => {
   if (startDate || endDate) {
     const dateFilter = {};
     if (startDate) dateFilter.$gte = new Date(startDate);
-    if (endDate) dateFilter.$lte = new Date(endDate);
+    if (endDate) dateFilter.$lte = toEndDate(endDate);
     query.transactionDate = dateFilter;
   }
 
-  if (minAmount || maxAmount) {
+  if (minAmount !== undefined || maxAmount !== undefined) {
     const amountFilter = {};
-    if (minAmount) amountFilter.$gte = Math.round(minAmount * 100);
-    if (maxAmount) amountFilter.$lte = Math.round(maxAmount * 100);
+    if (minAmount !== undefined) amountFilter.$gte = Math.round(minAmount * 100);
+    if (maxAmount !== undefined) amountFilter.$lte = Math.round(maxAmount * 100);
     query.amountCents = amountFilter;
   }
 
   if (search && search.trim()) {
-    const term = search.trim();
+    const term = escapeRegex(search.trim());
     andConditions.push({
       $or: [
         { title: { $regex: term, $options: 'i' } },
@@ -69,6 +80,9 @@ const findById = (id) => Transaction.findById(id);
 
 const findByIdAndUser = (id, userId) =>
   Transaction.findOne({ _id: id, user: userId });
+
+const findByUserAndReferenceNumber = (userId, referenceNumber) =>
+  Transaction.findOne({ user: userId, referenceNumber });
 
 const findByIdWithDetails = (id, userId) =>
   Transaction.findOne({ _id: id, user: userId })
@@ -124,7 +138,7 @@ const findByCategory = (categoryId, userId, options = {}) => {
   if (startDate || endDate) {
     query.transactionDate = {};
     if (startDate) query.transactionDate.$gte = new Date(startDate);
-    if (endDate) query.transactionDate.$lte = new Date(endDate);
+    if (endDate) query.transactionDate.$lte = toEndDate(endDate);
   }
 
   return Transaction.find(query)
@@ -138,10 +152,11 @@ const findByDateRange = (userId, startDate, endDate, filters = {}) => {
     user: userId,
     transactionDate: {
       $gte: new Date(startDate),
-      $lte: new Date(endDate),
+      $lte: toEndDate(endDate),
     },
-    ...filters,
   };
+
+  if (filters.status) query.status = filters.status;
 
   return Transaction.find(query).sort({ transactionDate: -1 });
 };
@@ -153,7 +168,7 @@ const sumByTypeInRange = async (userId, startDate, endDate) => {
         user: new mongoose.Types.ObjectId(userId),
         transactionDate: {
           $gte: new Date(startDate),
-          $lte: new Date(endDate),
+          $lte: toEndDate(endDate),
         },
         status: TRANSACTION_STATUSES.COMPLETED,
       },
@@ -187,7 +202,7 @@ const sumByTypeInRangeByCurrency = async (userId, startDate, endDate) => {
         user: new mongoose.Types.ObjectId(userId),
         transactionDate: {
           $gte: new Date(startDate),
-          $lte: new Date(endDate),
+          $lte: toEndDate(endDate),
         },
         status: TRANSACTION_STATUSES.COMPLETED,
       },
@@ -244,7 +259,7 @@ const sumByCategoryInRange = (userId, startDate, endDate, transactionType) => {
     user: new mongoose.Types.ObjectId(userId),
     transactionDate: {
       $gte: new Date(startDate),
-      $lte: new Date(endDate),
+      $lte: toEndDate(endDate),
     },
     status: TRANSACTION_STATUSES.COMPLETED,
   };
@@ -293,7 +308,7 @@ const sumByCategoryInRangeByCurrency = (
     user: new mongoose.Types.ObjectId(userId),
     transactionDate: {
       $gte: new Date(startDate),
-      $lte: new Date(endDate),
+      $lte: toEndDate(endDate),
     },
     status: TRANSACTION_STATUSES.COMPLETED,
   };
@@ -384,7 +399,7 @@ const sumByAccountInRange = (userId, accountId, startDate, endDate) => {
         status: TRANSACTION_STATUSES.COMPLETED,
         transactionDate: {
           $gte: new Date(startDate),
-          $lte: new Date(endDate),
+          $lte: toEndDate(endDate),
         },
         $or: [
           { fromAccount: new mongoose.Types.ObjectId(accountId) },
@@ -481,16 +496,28 @@ const countByUserSince = async (userId, since) =>
     transactionDate: { $gte: new Date(since) },
   });
 
-const create = (data) => Transaction.create(data);
+const create = (data, options = {}) => new Transaction(data).save(options);
 
 const createMany = (dataArray) => Transaction.insertMany(dataArray);
 
 const save = (transaction) => transaction.save();
 
-const updateById = (id, data) =>
-  Transaction.findByIdAndUpdate(id, data, { new: true, runValidators: true });
+const updateById = (id, data, options = {}) => {
+  const filter = { _id: id };
+  if (options.expectedUpdatedAt) filter.updatedAt = options.expectedUpdatedAt;
 
-const deleteById = (id) => Transaction.findByIdAndDelete(id);
+  return Transaction.findOneAndUpdate(filter, data, {
+    new: true,
+    runValidators: true,
+    session: options.session,
+  });
+};
+
+const deleteById = (id, options = {}) => {
+  const filter = { _id: id };
+  if (options.expectedUpdatedAt) filter.updatedAt = options.expectedUpdatedAt;
+  return Transaction.findOneAndDelete(filter, { session: options.session });
+};
 
 const deleteAllByUser = (userId) => Transaction.deleteMany({ user: userId });
 
@@ -502,6 +529,7 @@ const deleteByAccount = (accountId) =>
 export default {
   findById,
   findByIdAndUser,
+  findByUserAndReferenceNumber,
   findByIdWithDetails,
   findByUser,
   countByUser,

@@ -8,18 +8,18 @@ const objectIdField = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid ID format');
 export const createRecurringTransactionSchema = z
   .object({
     title: z
-      .string({ required_error: 'Title is required' })
+      .string({ error: 'Title is required' })
       .min(1, 'Title cannot be empty')
       .max(150, 'Title is too long'),
 
     description: z.string().max(2000, 'Description is too long').nullable().optional(),
 
     transactionType: z.enum(Object.values(TRANSACTION_TYPES), {
-      required_error: 'Transaction type is required',
+      error: 'Transaction type is required',
     }),
 
     amountCents: z
-      .number({ required_error: 'Amount is required' })
+      .number({ error: 'Amount is required' })
       .int('Amount must be a whole number of cents')
       .positive('Amount must be greater than 0')
       .max(1_000_000_000, 'Amount is too large'),
@@ -29,12 +29,11 @@ export const createRecurringTransactionSchema = z
     accountId: objectIdField,
 
     frequency: z.enum(Object.values(PERIODS), {
-      required_error: 'Frequency is required',
-      invalid_type_error: 'Frequency must be DAILY, WEEKLY, MONTHLY, or YEARLY',
+      error: (issue) => issue.input === undefined ? 'Frequency is required' : 'Frequency must be DAILY, WEEKLY, MONTHLY, or YEARLY',
     }),
 
     startDate: z
-      .string({ required_error: 'Start date is required' })
+      .string({ error: 'Start date is required' })
       .refine((v) => !isNaN(new Date(v).getTime()), 'Invalid start date'),
 
     endDate: z

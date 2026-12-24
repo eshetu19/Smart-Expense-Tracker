@@ -25,8 +25,8 @@ const run = async () => {
 const start = () => {
   if (task) return;
   task = cron.schedule(SCHEDULE, run, {
-    scheduled: true,
     timezone: 'Africa/Addis_Ababa',
+    noOverlap: true,
   });
   logger.info('Budget renewal job scheduled', { schedule: SCHEDULE });
 };

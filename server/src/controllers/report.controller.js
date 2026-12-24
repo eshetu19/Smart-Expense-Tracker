@@ -11,6 +11,11 @@ export const createRequest = asyncHandler(async (req, res) => {
   );
 });
 
+export const download = asyncHandler(async (req, res) => {
+  const file = await reportService.getDownloadFile(req.params.id, req.user.userId);
+  res.download(file.filePath, file.fileName);
+});
+
 export const getById = asyncHandler(async (req, res) => {
   const report = await reportService.getById(req.params.id, req.user.userId);
   res.status(200).json(

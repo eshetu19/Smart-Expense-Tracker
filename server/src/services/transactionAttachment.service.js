@@ -28,12 +28,14 @@ const saveMany = async (transactionId, userId, files) => {
   }
 
   const saved = [];
+  const savedFilePaths = [];
 
   try {
     for (const file of files) {
       const meta = await fileService.saveFile(file, {
         folder: 'transactionAttachments',
       });
+      savedFilePaths.push(meta.filePath);
       const attachment = await transactionAttachmentRepository.create({
         transaction: transactionId,
         originalFileName: meta.originalFileName,
@@ -46,15 +48,17 @@ const saveMany = async (transactionId, userId, files) => {
     }
   } catch (err) {
     
-    for (const attachment of saved) {
+    for (const filePath of savedFilePaths) {
       try {
-        await fileService.deleteFile(attachment.filePath);
+        await fileService.deleteFile(filePath);
       } catch (cleanupErr) {
         logger.warn('Failed to clean up attachment file after partial failure', {
-          attachmentId: String(attachment._id),
+          filePath,
           error: cleanupErr.message,
         });
       }
+    }
+    for (const attachment of saved) {
       try {
         await transactionAttachmentRepository.deleteById(attachment._id);
       } catch (cleanupErr) {
@@ -72,6 +76,27 @@ const saveMany = async (transactionId, userId, files) => {
 
 
 
+const getDownloadFile = async (attachmentId, transactionId, userId) => {
+  const attachment = await transactionAttachmentRepository.findById(attachmentId);
+  if (
+    !attachment ||
+    String(attachment.transaction) !== String(transactionId)
+  ) {
+    throw ApiError.notFound('Attachment not found');
+  }
+
+  const transaction = await transactionRepository.findByIdAndUser(
+    transactionId,
+    userId
+  );
+  if (!transaction) throw ApiError.notFound('Attachment not found');
+
+  return {
+    filePath: fileService.getAbsolutePath(attachment.filePath),
+    fileName: attachment.originalFileName,
+  };
+};
+
 const listByTransaction = async (transactionId, userId) => {
   const transaction = await transactionRepository.findByIdAndUser(
     transactionId,
@@ -84,26 +109,23 @@ const listByTransaction = async (transactionId, userId) => {
 
 
 
-const remove = async (attachmentId, userId) => {
+const remove = async (attachmentId, transactionId, userId) => {
   const attachment = await transactionAttachmentRepository.findById(attachmentId);
-  if (!attachment) throw ApiError.notFound('Attachment not found');
-
+  if (
+    !attachment ||
+    String(attachment.transaction) !== String(transactionId)
+  ) {
+    throw ApiError.notFound('Attachment not found');
+  }
 
   const transaction = await transactionRepository.findByIdAndUser(
-    attachment.transaction,
+    transactionId,
     userId
   );
   if (!transaction) throw ApiError.notFound('Attachment not found');
 
   
-  try {
-    await fileService.deleteFile(attachment.filePath);
-  } catch (err) {
-    logger.warn('Failed to delete attachment file on disk', {
-      attachmentId: String(attachment._id),
-      error: err.message,
-    });
-  }
+  await fileService.deleteFile(attachment.filePath);
 
   
   await transactionAttachmentRepository.deleteById(attachmentId);
@@ -116,5 +138,6 @@ const remove = async (attachmentId, userId) => {
 export default {
   saveMany,
   listByTransaction,
+  getDownloadFile,
   remove,
 };

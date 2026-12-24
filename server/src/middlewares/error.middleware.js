@@ -16,11 +16,13 @@ const handleMongooseCastError = (err) => {
 }
 
 const handleMongooseDuplicateKeyError = (err) => {
-    const field = Object.keys(err.keyValue)[0];
-    const value = err.keyValue[field];
-    return ApiError.conflict(`Duplicate value for field '${field}': ${value}`,[
-        {field,message:`${field} already exists`},
-    ]);
+  const keyValue = err.keyValue ?? {};
+  const field = Object.keys(keyValue)[0];
+  if (!field) return ApiError.conflict('A record with these details already exists');
+
+  return ApiError.conflict(`Duplicate value for field '${field}'`, [
+    { field, message: `${field} already exists` },
+  ]);
 }
 
 const handleJWTError=()=>ApiError.unauthorized('Invalid token. Please log in again!');
@@ -46,11 +48,17 @@ const errorHandler=(err,req,res,next)=>{
         else if(err.name==='TokenExpiredError'){
             error=handleJWTExpiredError();
         }
-        else{
+        else {
+            const statusCode =
+              Number.isInteger(error.statusCode) &&
+              error.statusCode >= 400 &&
+              error.statusCode < 500
+                ? error.statusCode
+                : 500;
             error = new ApiError(
-                error.statusCode ||500,
-                error.message || 'internal server error'
-            )
+              statusCode,
+              statusCode === 500 ? 'Internal server error' : error.message
+            );
         }
     }
     const response={

@@ -30,7 +30,8 @@ const findActiveForDate = (userId, date = new Date()) =>
 const findActiveByCategoryForDate = (
   userId,
   categoryId,
-  date = new Date(),
+  startDate,
+  endDate,
   currency
 ) =>
   Budget.findOne({
@@ -38,8 +39,8 @@ const findActiveByCategoryForDate = (
     category: categoryId,
     currency,
     isActive: true,
-    startDate: { $lte: date },
-    endDate: { $gte: date },
+    startDate: { $lte: endDate },
+    endDate: { $gte: startDate },
   });
 
 
@@ -48,6 +49,9 @@ const findExpiredActive = (date = new Date()) =>
 
 const countActiveByUser = async (userId) =>
   Budget.countDocuments({ user: userId, isActive: true });
+
+const countByCategory = (categoryId) =>
+  Budget.countDocuments({ category: categoryId });
 
 const findActiveByNameAndUser = (name, userId) =>
   Budget.findOne({
@@ -93,6 +97,7 @@ export default {
   findActiveByCategoryForDate,
   findExpiredActive,
   countActiveByUser,
+  countByCategory,
   //existsByNameAndUser,
   findActiveByNameAndUser,
   create,

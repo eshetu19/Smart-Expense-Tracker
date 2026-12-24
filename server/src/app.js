@@ -45,8 +45,8 @@ app.use(`${config.app.apiPrefix}`, rateLimiter.globalLimiter);
 
 
 app.use(
-  `${config.app.apiPrefix}/static/uploads`,
-  express.static(fileService.getUploadRoot(), {
+  `${config.app.apiPrefix}/static/profile-pictures`,
+  express.static(fileService.getProfilePicturesDir(), {
     maxAge: '1d',
     etag: true,
     fallthrough: true,

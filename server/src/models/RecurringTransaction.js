@@ -79,6 +79,11 @@ const recurringTransactionSchema = new mongoose.Schema(
       default: null,
     },
 
+    executionLockUntil: {
+      type: Date,
+      default: null,
+    },
+
     isActive: {
       type: Boolean,
       default: true,

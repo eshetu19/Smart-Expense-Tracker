@@ -8,7 +8,7 @@ const objectIdField = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid ID format');
 export const createSavingsGoalSchema = z
   .object({
     name: z
-      .string({ required_error: 'Goal name is required' })
+      .string({ error: 'Goal name is required' })
       .min(1, 'Goal name cannot be empty')
       .max(100, 'Goal name is too long'),
 
@@ -17,7 +17,7 @@ export const createSavingsGoalSchema = z
     accountId: objectIdField,
 
     targetAmountCents: z
-      .number({ required_error: 'Target amount is required' })
+      .number({ error: 'Target amount is required' })
       .int('Target amount must be a whole number of cents')
       .positive('Target amount must be greater than 0')
       .max(1_000_000_000, 'Target amount is too large'),
@@ -58,9 +58,7 @@ export const changeGoalStatusSchema = z
     status: z.enum(
       [GOAL_STATUSES.PAUSED, GOAL_STATUSES.ACTIVE, GOAL_STATUSES.CANCELLED],
       {
-        errorMap: () => ({
-          message: 'Status must be PAUSED, ACTIVE, or CANCELLED',
-        }),
+        error: 'Status must be PAUSED, ACTIVE, or CANCELLED',
       }
     ),
   })
