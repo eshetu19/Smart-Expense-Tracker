@@ -463,10 +463,23 @@ function Dashboard() {
   }, [refreshKey, updateSection]);
 
   const summary = dashboardState.summary.data;
-  const currencyIsSafe = useMemo(() => {
-    const accounts = summary?.accounts;
 
-    return Array.isArray(accounts) && accounts.length > 0;
+  const currencySummaries = useMemo(() => {
+    if (!Array.isArray(summary?.currencies)) {
+      return [];
+    }
+
+    return summary.currencies.filter((item) => {
+      return (
+        typeof item.currency === "string" &&
+        item.currency.trim().length > 0 &&
+        Number.isSafeInteger(item.income?.total) &&
+        item.income.total >= 0 &&
+        Number.isSafeInteger(item.expense?.total) &&
+        item.expense.total >= 0 &&
+        Number.isSafeInteger(item.netCents)
+      );
+    });
   }, [summary]);
 
   const summaryCurrency = useMemo(() => {
@@ -482,20 +495,6 @@ function Dashboard() {
       ? transactionCurrencies[0]
       : null;
   }, [dashboardState.transactions.data]);
-
-  const incomeCents = summary?.income?.total;
-  const expenseCents = summary?.expense?.total;
-  const netCents = summary?.netCents;
-
-  const totalsAreValid =
-    Number.isSafeInteger(incomeCents) &&
-    incomeCents >= 0 &&
-    Number.isSafeInteger(expenseCents) &&
-    expenseCents >= 0 &&
-    Number.isSafeInteger(netCents);
-
-  const showFinancialTotals =
-    totalsAreValid && Boolean(summaryCurrency);
 
   const periodLabel = getCurrentPeriodLabel(locale);
 
@@ -575,59 +574,68 @@ function Dashboard() {
         </section>
 
         <section
-          className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3"
           aria-label="Financial summary"
+          className="space-y-6"
         >
-          <StatCard
-            title="Total Income"
-            amount={
-              showFinancialTotals
-                ? incomeCents / 100
-                : null
-            }
-            currency={summaryCurrency}
-            locale={locale}
-            icon={TrendingUp}
-            accent="income"
-          />
+          {!dashboardState.summary.loading &&
+            !dashboardState.summary.error && (
+              <>
+                {currencySummaries.length > 0 ? (
+                  <div className="space-y-6">
+                    {currencySummaries.map((item) => (
+                      <section
+                        key={item.currency}
+                        className="space-y-3"
+                        aria-label={`Financial summary in ${item.currency}`}
+                      >
+                        <h3 className="text-sm font-semibold text-text-secondary">
+                          {item.currency} Overview
+                        </h3>
 
-          <StatCard
-            title="Total Expenses"
-            amount={
-              showFinancialTotals
-                ? expenseCents / 100
-                : null
-            }
-            currency={summaryCurrency}
-            locale={locale}
-            icon={TrendingDown}
-            accent="expense"
-          />
+                        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                          <StatCard
+                            title="Total Income"
+                            amount={item.income.total / 100}
+                            currency={item.currency}
+                            locale={locale}
+                            icon={TrendingUp}
+                            accent="income"
+                          />
 
-          <StatCard
-            title="Net Balance"
-            amount={
-              showFinancialTotals
-                ? netCents / 100
-                : null
-            }
-            currency={summaryCurrency}
-            locale={locale}
-            icon={Wallet}
-            accent="navy"
-          />
+                          <StatCard
+                            title="Total Expenses"
+                            amount={item.expense.total / 100}
+                            currency={item.currency}
+                            locale={locale}
+                            icon={TrendingDown}
+                            accent="expense"
+                          />
+
+                          <StatCard
+                            title="Net Balance"
+                            amount={item.netCents / 100}
+                            currency={item.currency}
+                            locale={locale}
+                            icon={Wallet}
+                            accent="navy"
+                          />
+                        </div>
+                      </section>
+                    ))}
+                  </div>
+                ) : (
+                  <div
+                    className="rounded-lg border border-border-default bg-surface px-4 py-3 text-sm text-text-secondary"
+                    role="status"
+                  >
+                    {Array.isArray(summary?.currencies)
+                      ? "No completed income or expense transactions are available for this month."
+                      : "Currency-separated financial summary data is unavailable. Please refresh the dashboard."}
+                  </div>
+                )}
+              </>
+            )}
         </section>
-
-        {!dashboardState.summary.loading &&
-          !dashboardState.summary.error &&
-          !showFinancialTotals && (
-            <div
-              className="rounded-lg border border-warning/30 bg-warning-subtle px-4 py-3 text-sm text-warning"
-              role="status"
-            >
-              Financial totals are unavailable because the active accounts do not provide one unambiguous currency. Individual transaction amounts are still displayed using their account currencies.
-            </div>
-          )}
 
         {dashboardState.summary.error && (
           <div
@@ -704,7 +712,9 @@ function Dashboard() {
           <SpendingInsight
             categories={dashboardState.spending.data || []}
             totalExpensesCents={
-              showFinancialTotals ? expenseCents : 0
+              currencySummaries.length === 1
+                ? currencySummaries[0].expense.total
+                : 0
             }
             currency={summaryCurrency}
             locale={locale}

@@ -536,7 +536,11 @@ const accountSummary = async (userId, accountId, startDate, endDate) => {
 
 
 const monthlySummary = async (userId, months = 6) => {
-  const items = await transactionService.monthlyTotals(userId, months);
+  const items = await transactionService.monthlyTotalsByCurrency(
+    userId,
+    months
+  );
+
   return { months, items };
 };
 

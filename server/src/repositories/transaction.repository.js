@@ -309,7 +309,7 @@ const sumByAccountInRange = (userId, accountId, startDate, endDate) => {
   ]);
 };
 
-const monthlyTotals = (userId, months = 6) => {
+const monthlyTotalsByCurrency = (userId, months = 6) => {
   const since = new Date();
   since.setMonth(since.getMonth() - months);
 
@@ -322,17 +322,55 @@ const monthlyTotals = (userId, months = 6) => {
       },
     },
     {
+      $lookup: {
+        from: 'accounts',
+        let: {
+          accountId: {
+            $cond: [
+              { $eq: ['$transactionType', TRANSACTION_TYPES.INCOME] },
+              '$toAccount',
+              '$fromAccount',
+            ],
+          },
+        },
+        pipeline: [
+          {
+            $match: {
+              $expr: { $eq: ['$_id', '$$accountId'] },
+            },
+          },
+          {
+            $project: {
+              currency: 1,
+            },
+          },
+        ],
+        as: 'account',
+      },
+    },
+    {
+      $unwind: '$account',
+    },
+    {
       $group: {
         _id: {
           year: { $year: '$transactionDate' },
           month: { $month: '$transactionDate' },
           type: '$transactionType',
+          currency: '$account.currency',
         },
         total: { $sum: '$amountCents' },
         count: { $sum: 1 },
       },
     },
-    { $sort: { '_id.year': 1, '_id.month': 1 } },
+    {
+      $sort: {
+        '_id.year': 1,
+        '_id.month': 1,
+        '_id.currency': 1,
+        '_id.type': 1,
+      },
+    },
   ]);
 };
 
@@ -383,6 +421,7 @@ export default {
   sumByCategoryInRange,
   sumByAccountInRange,
   monthlyTotals,
+  monthlyTotalsByCurrency,
   countByAccount,
   countByCategory,
   countByUserSince,

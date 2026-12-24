@@ -373,6 +373,13 @@ const monthlyTotals = async (userId, months = 6) => {
   return await transactionRepository.monthlyTotals(userId, months);
 };
 
+const monthlyTotalsByCurrency = async (userId, months = 6) => {
+  return transactionRepository.monthlyTotalsByCurrency(
+    userId,
+    months
+  );
+};
+
 
 export default {
   create,
@@ -389,4 +396,5 @@ export default {
   summaryByCategory,
   summaryByAccount,
   monthlyTotals,
+  monthlyTotalsByCurrency,
 };
