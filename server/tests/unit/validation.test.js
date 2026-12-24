@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import validate from '../../src/middlewares/validate.middleware.js';
 import { createTransactionSchema } from '../../src/validations/transaction.validation.js';
 import { changeGoalStatusSchema } from '../../src/validations/savingsGoal.validation.js';
+import { updateProfileSchema } from '../../src/validations/user.validation.js';
 
 test('validation middleware formats Zod 4 issues for API errors', () => {
   const middleware = validate(createTransactionSchema);
@@ -41,4 +42,34 @@ test('savings goal status schema retains its custom enum error', () => {
     result.error.issues[0].message,
     'Status must be PAUSED, ACTIVE, or CANCELLED'
   );
+});
+
+test('profile update schema accepts valid optional profile fields', () => {
+  const result = updateProfileSchema.safeParse({
+    firstName: 'Eshetu',
+    lastName: 'Tsegaye',
+    phoneNumber: '+251 911 234 567',
+  });
+
+  assert.equal(result.success, true);
+});
+
+test('profile update schema accepts a nullable phone number', () => {
+  const result = updateProfileSchema.safeParse({ phoneNumber: null });
+
+  assert.equal(result.success, true);
+});
+
+test('profile update schema rejects invalid phone numbers', () => {
+  const result = updateProfileSchema.safeParse({ phoneNumber: 'phone-number' });
+
+  assert.equal(result.success, false);
+  assert.ok(result.error.issues.some((issue) => issue.path[0] === 'phoneNumber'));
+});
+
+test('profile update schema rejects unknown fields', () => {
+  const result = updateProfileSchema.safeParse({ role: 'admin' });
+
+  assert.equal(result.success, false);
+  assert.ok(result.error.issues.some((issue) => issue.code === 'unrecognized_keys'));
 });
