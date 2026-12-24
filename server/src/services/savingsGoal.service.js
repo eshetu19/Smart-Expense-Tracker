@@ -4,6 +4,7 @@ import savingsContributionRepository from '../repositories/savingsContribution.r
 import accountService from './account.service.js';
 import notificationService from './notification.service.js';
 import ApiError from '../utils/ApiError.js';
+import logger from '../utils/logger.js';
 import {
   GOAL_STATUSES,
   PRIORITIES,
@@ -38,7 +39,10 @@ const create = async (userId, data) => {
     );
   }
 
-   await accountService.checkOwnership(data.accountId, userId);
+   const account = await accountService.checkOwnership(data.accountId, userId);
+   if (!account.isActive) {
+     throw ApiError.badRequest('Cannot create a savings goal for an inactive account');
+   }
 
   
   return await savingsGoalRepository.create({
@@ -126,16 +130,13 @@ const update = async (goalId, userId, data) => {
   }
 
    
-  const newTarget = updates.targetAmountCents ?? goal.targetAmountCents;
-  if (newTarget < goal.targetAmountCents) {
-    
-    const contribution = await savingsContributionRepository.sumByGoal(goalId);
-    if (contribution.totalCents >= newTarget) {
-      updates.status = GOAL_STATUSES.COMPLETED;
-    }
+  const updated = await savingsGoalRepository.updateById(goalId, updates);
+  if (updated.status === GOAL_STATUSES.ACTIVE) {
+    const completed = await tryAutoComplete(goalId);
+    if (completed) return completed;
   }
 
-  return await savingsGoalRepository.updateById(goalId, updates);
+  return updated;
 };
 
 
@@ -160,6 +161,9 @@ const changeStatus = async (goalId, userId, newStatus) => {
   }
 
   await savingsGoalRepository.updateStatus(goalId, newStatus);
+  if (newStatus === GOAL_STATUSES.ACTIVE) {
+    await tryAutoComplete(goalId);
+  }
   return { message: `Goal status changed to ${newStatus}` };
 };
 
@@ -184,20 +188,25 @@ const tryAutoComplete = async (goalId) => {
   const contribution = await savingsContributionRepository.sumByGoal(goalId);
   if (contribution.totalCents < goal.targetAmountCents) return null;
 
-  const updated = await savingsGoalRepository.updateStatus(
-    goalId,
-    GOAL_STATUSES.COMPLETED
-  );
+  const updated = await savingsGoalRepository.completeIfActive(goalId);
+  if (!updated) return null;
 
-  await notificationService.create({
-    user: goal.user,
-    title: `Goal reached: ${goal.name}`,
-    message:
-      `Congratulations! You've reached your savings goal ` +
-      `"${goal.name}" of ${(goal.targetAmountCents / 100).toFixed(2)}.`,
-    notificationType: NOTIFICATION_TYPES.GOAL_REACHED,
-    relatedEntity: { entityType: 'SavingsGoal', entityId: goal._id },
-  });
+  try {
+    await notificationService.create({
+      user: goal.user,
+      title: `Goal reached: ${goal.name}`,
+      message:
+        `Congratulations! You've reached your savings goal ` +
+        `"${goal.name}" of ${(goal.targetAmountCents / 100).toFixed(2)}.`,
+      notificationType: NOTIFICATION_TYPES.GOAL_REACHED,
+      relatedEntity: { entityType: 'SavingsGoal', entityId: goal._id },
+    });
+  } catch (err) {
+    logger.error('Failed to create savings goal completion notification', {
+      goalId: String(goal._id),
+      error: err.message,
+    });
+  }
 
   return updated;
 };

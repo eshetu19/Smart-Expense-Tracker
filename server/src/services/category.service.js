@@ -1,6 +1,8 @@
 
 import categoryRepository from '../repositories/category.repository.js';
 import transactionRepository from '../repositories/transaction.repository.js';
+import budgetRepository from '../repositories/budget.repository.js';
+import recurringTransactionRepository from '../repositories/recurringTransaction.repository.js';
 import ApiError from '../utils/ApiError.js';
 import { LIMITS, TRANSACTION_TYPES } from '../config/constants.js';
 
@@ -104,6 +106,13 @@ const deactivate = async (categoryId, userId) => {
     return { message: 'Category already inactive' };
   }
 
+  const recurringCount = await recurringTransactionRepository.countByCategory(categoryId);
+  if (recurringCount > 0) {
+    throw ApiError.conflict(
+      'Cannot deactivate a category referenced by recurring transactions. Pause or reassign those templates first.'
+    );
+  }
+
   await categoryRepository.deactivate(categoryId);
   return { message: 'Category deactivated' };
 };
@@ -134,11 +143,15 @@ const remove = async (categoryId, userId) => {
   }
 
   
-  const txCount = await transactionRepository.countByCategory(categoryId);
-  if (txCount > 0) {
+  const [txCount, budgetCount, recurringCount] = await Promise.all([
+    transactionRepository.countByCategory(categoryId),
+    budgetRepository.countByCategory(categoryId),
+    recurringTransactionRepository.countByCategory(categoryId),
+  ]);
+
+  if (txCount > 0 || budgetCount > 0 || recurringCount > 0) {
     throw ApiError.conflict(
-      `Cannot delete category: ${txCount} transaction(s) reference it. ` +
-        'Deactivate the category instead, or delete those transactions first.'
+      'Cannot delete a category referenced by transactions, budgets, or recurring transactions. Deactivate it instead or remove its references first.'
     );
   }
 

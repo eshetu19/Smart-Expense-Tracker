@@ -1,6 +1,5 @@
 
 import { transactionAttachmentService } from '../services/index.js';
-import fileService from '../services/file.service.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
@@ -17,10 +16,12 @@ export const create = asyncHandler(async (req, res) => {
     req.files
   );
 
-  const withUrls = attachments.map((a) => ({
-    ...a.toObject(),
-    url: fileService.buildPublicUrl(a.filePath),
-  }));
+  const withUrls = attachments.map((a) => {
+    const item = a.toObject();
+    delete item.filePath;
+    item.url = `${req.baseUrl}/${req.params.transactionId}/attachments/${a._id}/download`;
+    return item;
+  });
 
   res.status(201).json(
     new ApiResponse(201, { attachments: withUrls }, 'Attachments added')
@@ -34,10 +35,12 @@ export const list = asyncHandler(async (req, res) => {
     req.user.userId
   );
 
-  const withUrls = attachments.map((a) => ({
-    ...a.toObject(),
-    url: fileService.buildPublicUrl(a.filePath),
-  }));
+  const withUrls = attachments.map((a) => {
+    const item = a.toObject();
+    delete item.filePath;
+    item.url = `${req.baseUrl}/${req.params.transactionId}/attachments/${a._id}/download`;
+    return item;
+  });
 
   res.status(200).json(
     new ApiResponse(200, { attachments: withUrls }, 'Attachments retrieved')
@@ -45,9 +48,19 @@ export const list = asyncHandler(async (req, res) => {
 });
 
 
+export const download = asyncHandler(async (req, res) => {
+  const file = await transactionAttachmentService.getDownloadFile(
+    req.params.attachmentId,
+    req.params.transactionId,
+    req.user.userId
+  );
+  res.download(file.filePath, file.fileName);
+});
+
 export const remove = asyncHandler(async (req, res) => {
   const result = await transactionAttachmentService.remove(
     req.params.id,
+    req.params.transactionId,
     req.user.userId
   );
 

@@ -35,12 +35,18 @@ const updateBalance = (id, newBalanceCents) =>
     { new: true, runValidators: true }
   );
 
-const incrementBalance = (id, amountCents) =>
-  Account.findByIdAndUpdate(
-    id,
+const incrementBalance = (id, amountCents, options = {}) => {
+  const filter = { _id: id };
+  if (options.requireSufficientFunds && amountCents < 0) {
+    filter.currentBalanceCents = { $gte: Math.abs(amountCents) };
+  }
+
+  return Account.findOneAndUpdate(
+    filter,
     { $inc: { currentBalanceCents: amountCents } },
-    { new: true }
+    { new: true, session: options.session }
   );
+};
 
 const deactivate = (id) =>
   Account.findByIdAndUpdate(id, { isActive: false }, { new: true });

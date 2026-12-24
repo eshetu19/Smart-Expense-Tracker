@@ -49,7 +49,7 @@ const existsByPhoneNumber = async (phoneNumber) => {
 
 const create=(data)=>User.create(data)
 
-const save=(user)=>User.save();
+const save = (user) => user.save();
     
 const updateById=(id,date)=>
     User.findByIdAndUpdate(id,date,{new: true, runValidators: true })

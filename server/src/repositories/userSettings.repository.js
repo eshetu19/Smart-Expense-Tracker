@@ -30,7 +30,7 @@ const upsertByUser=(userId,data)=>
 
     )
 
-const deleteByUser=(userId)=>UserSettings.findOneAndDelete(userId)
+const deleteByUser=(userId)=>UserSettings.findOneAndDelete({user:userId})
 
 
 export default{

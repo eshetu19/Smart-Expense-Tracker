@@ -14,8 +14,8 @@ const update = async (userId, data) => {
       data.defaultAccountId,
       userId
     );
-    if (!account) {
-      throw ApiError.badRequest('Default account not found or not yours');
+    if (!account || !account.isActive) {
+      throw ApiError.badRequest('Default account must exist, belong to you, and be active');
     }
   }
 
@@ -58,12 +58,20 @@ const isNotificationEnabled = async (userId) => {
   return settings.notificationEnabled;
 };
 
-const isQuietHoursNow = async (userId, currentHour = null) => {
+const isQuietHoursNow = async (userId, currentDate = new Date()) => {
   const settings = await getByUser(userId);
   if (!settings.quietHoursEnabled) return false;
 
-  const hour = currentHour ?? new Date().getHours();
-  return settings.isQuietHour(hour);
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: settings.timezone,
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(currentDate);
+  const hour = Number(parts.find((part) => part.type === 'hour')?.value);
+  const minute = Number(parts.find((part) => part.type === 'minute')?.value);
+
+  return settings.isQuietHours(hour * 60 + minute);
 };
 
 export default {

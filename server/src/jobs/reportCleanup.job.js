@@ -29,6 +29,7 @@ const run = async () => {
               reportId: String(report._id),
               error: fileErr.message,
             });
+            continue;
           }
         }
 

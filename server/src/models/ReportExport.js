@@ -33,7 +33,7 @@ const reportExportSchema = new mongoose.Schema(
 
     storageKey: {
       type: String,
-      required: true,
+      default: null,
       trim: true,
       maxlength: 500,
     },
@@ -46,7 +46,7 @@ const reportExportSchema = new mongoose.Schema(
     status: {
       type: String,
       enum: Object.values(REPORT_STATUSES),
-      default: 'COMPLETED',
+      default: 'PENDING',
     },
 
     expiresAt: {

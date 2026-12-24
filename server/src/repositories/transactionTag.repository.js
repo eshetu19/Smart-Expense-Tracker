@@ -25,7 +25,8 @@ const  existsByTransactionAndTag=async(transactionId,tagId)=>{
 const create = (transactionId, tagId) =>
   TransactionTag.create({ transaction: transactionId, tag: tagId });
 
-const createMany = (links) => TransactionTag.insertMany(links);
+const createMany = (links, options = {}) =>
+  TransactionTag.insertMany(links, { session: options.session });
 
 const deleteByTransactionAndTag = (transactionId, tagId) =>
   TransactionTag.findOneAndDelete({
@@ -33,8 +34,8 @@ const deleteByTransactionAndTag = (transactionId, tagId) =>
     tag: tagId,
   });
 
-  const deleteAllByTransaction = (transactionId) =>
-  TransactionTag.deleteMany({ transaction: transactionId });
+  const deleteAllByTransaction = (transactionId, options = {}) =>
+  TransactionTag.deleteMany({ transaction: transactionId }, { session: options.session });
 
 const deleteAllByTag = (tagId) =>
   TransactionTag.deleteMany({ tag: tagId });

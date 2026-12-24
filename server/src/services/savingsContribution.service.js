@@ -7,7 +7,9 @@ import ApiError from '../utils/ApiError.js';
 import {
   GOAL_STATUSES,
   TRANSACTION_STATUSES,
+  TRANSACTION_TYPES,
 } from '../config/constants.js';
+import logger from '../utils/logger.js';
 
 
 
@@ -23,7 +25,10 @@ const revertGoalIfNeeded = async (goalId) => {
       await savingsGoalRepository.updateStatus(goalId, GOAL_STATUSES.ACTIVE);
     }
   } catch (err) {
-   
+    logger.error('Failed to reconcile savings goal status', {
+      goalId: String(goalId),
+      error: err.message,
+    });
   }
 };
 
@@ -55,6 +60,15 @@ const create = async (userId, data) => {
     );
   }
 
+  if (
+    transaction.transactionType !== TRANSACTION_TYPES.INCOME ||
+    String(transaction.toAccount) !== String(goal.account)
+  ) {
+    throw ApiError.badRequest(
+      'A savings contribution must be a completed INCOME transaction credited to the goal account'
+    );
+  }
+
   
   const existing = await savingsContributionRepository.findByTransaction(
     data.transactionId
@@ -66,16 +80,31 @@ const create = async (userId, data) => {
   }
 
  
-  const contribution = await savingsContributionRepository.create({
-    savingsGoal: data.savingsGoalId,
-    transaction: data.transactionId,
-    note: data.note ?? null,
-  });
+  let contribution;
+  try {
+    contribution = await savingsContributionRepository.create({
+      savingsGoal: data.savingsGoalId,
+      transaction: data.transactionId,
+      note: data.note ?? null,
+    });
+  } catch (err) {
+    if (err.code === 11000) {
+      throw ApiError.conflict(
+        'This transaction is already linked to a savings goal'
+      );
+    }
+    throw err;
+  }
 
   
-  savingsGoalService
-    .tryAutoComplete(data.savingsGoalId)
-    .catch(() => {});
+  try {
+    await savingsGoalService.tryAutoComplete(data.savingsGoalId);
+  } catch (err) {
+    logger.error('Failed to update savings goal completion after contribution', {
+      goalId: String(data.savingsGoalId),
+      error: err.message,
+    });
+  }
 
   return contribution;
 };
@@ -141,12 +170,32 @@ const deleteByTransaction = async (transactionId) => {
   );
   if (!contribution) return;
 
-  const goalId = contribution.savingsGoal;
-
+  const goalId = contribution.savingsGoal?._id ?? contribution.savingsGoal;
   await savingsContributionRepository.deleteByTransaction(transactionId);
-
- 
   await revertGoalIfNeeded(goalId);
+};
+
+const reconcileTransaction = async (transaction) => {
+  const contribution = await savingsContributionRepository.findByTransaction(
+    transaction._id
+  );
+  if (!contribution) return;
+
+  const goalId = contribution.savingsGoal?._id ?? contribution.savingsGoal;
+  const goal = await savingsGoalRepository.findById(goalId);
+  const isValid =
+    goal &&
+    transaction.status === TRANSACTION_STATUSES.COMPLETED &&
+    transaction.transactionType === TRANSACTION_TYPES.INCOME &&
+    String(transaction.toAccount) === String(goal.account);
+
+  if (!isValid) {
+    await deleteByTransaction(transaction._id);
+    return;
+  }
+
+  await revertGoalIfNeeded(goalId);
+  await savingsGoalService.tryAutoComplete(goalId);
 };
 
 
@@ -164,5 +213,6 @@ export default {
   getTotalForGoal,
   remove,
   deleteByTransaction,
+  reconcileTransaction,
   deleteAllByGoal,
 };

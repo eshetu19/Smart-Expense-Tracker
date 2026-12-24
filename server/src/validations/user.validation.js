@@ -26,12 +26,7 @@ export const updateProfileSchema = z
       .regex(/^[+\d][\d\s\-()]*$/, 'Phone number contains invalid characters')
       .nullable()
       .optional(),
-    profileImage: z
-      .string()
-      .max(500, 'Profile image path is too long')
-      .nullable()
-      .optional(),
-  })
+undefined  })
   .strict();
 
 

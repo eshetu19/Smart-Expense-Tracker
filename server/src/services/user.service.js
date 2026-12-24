@@ -1,4 +1,5 @@
 
+import mongoose from 'mongoose';
 import userRepository from '../repositories/user.repository.js';
 import tokenRepository from '../repositories/token.repository.js';
 import userSettingsService from './userSettings.service.js';
@@ -13,13 +14,21 @@ const getProfile = async (userId) => {
   return user;
 };
 
+const serializeUser = (user) => {
+  const result = user.toObject ? user.toObject() : { ...user };
+  if (result.profileImage) {
+    result.profileImage = fileService.buildPublicUrl(result.profileImage);
+  }
+  return result;
+};
+
 const getProfileWithSettings = async (userId) => {
   const user = await userRepository.findById(userId);
   if (!user) throw ApiError.notFound('User not found');
 
   const settings = await userSettingsService.getByUser(userId);
 
-  return { user, settings };
+  return { user: serializeUser(user), settings };
 };
 
 
@@ -27,7 +36,7 @@ const updateProfile = async (userId, data) => {
   const user = await userRepository.findById(userId);
   if (!user) throw ApiError.notFound('User not found');
 
-  const allowedFields = ['firstName', 'lastName', 'phoneNumber', 'profileImage'];
+  const allowedFields = ['firstName', 'lastName', 'phoneNumber'];
   const updates = {};
 
   for (const field of allowedFields) {
@@ -43,7 +52,8 @@ const updateProfile = async (userId, data) => {
     }
   }
 
-  return await userRepository.updateById(userId, updates);
+  const updated = await userRepository.updateById(userId, updates);
+  return serializeUser(updated);
 };
 
 const updateProfileImage = async (userId, imagePath) => {
@@ -68,7 +78,7 @@ const updateProfileImage = async (userId, imagePath) => {
     }
   }
 
-  return updated;
+  return serializeUser(updated);
 };
 
 const changePassword = async (userId, currentPassword, newPassword) => {
@@ -84,9 +94,15 @@ const changePassword = async (userId, currentPassword, newPassword) => {
     );
   }
 
-  await userRepository.updatePassword(userId, newPassword);
-
-  await tokenRepository.revokeAllRefreshTokensByUser(userId);
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      await userRepository.updatePassword(userId, newPassword, { session });
+      await tokenRepository.revokeAllRefreshTokensByUser(userId, { session });
+    });
+  } finally {
+    await session.endSession();
+  }
 
   return { message: 'Password changed. Please log in again.' };
 };

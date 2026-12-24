@@ -29,9 +29,26 @@ const countByUser = async (userId, options = {}) => {
   return ReportExport.countDocuments(query);
 };
 
-const findPending = () =>
-  ReportExport.find({ status: { $in: ['PENDING', 'PROCESSING'] } })
-    .sort({ exportedAt: 1 });
+const findPending = (staleBefore) =>
+  ReportExport.find({
+    $or: [
+      { status: 'PENDING' },
+      { status: 'PROCESSING', updatedAt: { $lt: staleBefore } },
+    ],
+  }).sort({ exportedAt: 1 });
+
+const claimForProcessing = (id, staleBefore) =>
+  ReportExport.findOneAndUpdate(
+    {
+      _id: id,
+      $or: [
+        { status: 'PENDING' },
+        { status: 'PROCESSING', updatedAt: { $lt: staleBefore } },
+      ],
+    },
+    { $set: { status: 'PROCESSING' } },
+    { new: true, runValidators: true }
+  );
 
 const findExpired = (asOf = new Date()) =>
   ReportExport.find({
@@ -69,6 +86,7 @@ export default {
   findByUser,
   countByUser,
   findPending,
+  claimForProcessing,
   findExpired,
   create,
   save,

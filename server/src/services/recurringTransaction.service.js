@@ -1,51 +1,25 @@
 
 import recurringTransactionRepository from '../repositories/recurringTransaction.repository.js';
+import transactionRepository from '../repositories/transaction.repository.js';
 import accountService from './account.service.js';
 import categoryService from './category.service.js';
 import transactionService from './transaction.service.js';
 import notificationService from './notification.service.js';
 import logger from '../utils/logger.js';
 import ApiError from '../utils/ApiError.js';
+import { computeNextDate, advanceToFuture } from '../utils/recurrence.js';
 import {
-  PERIODS,
   TRANSACTION_TYPES,
   NOTIFICATION_TYPES,
   LIMITS,
 } from '../config/constants.js';
 
-
-const computeNextDate = (baseDate, frequency) => {
-  const next = new Date(baseDate);
-  switch (frequency) {
-    case PERIODS.DAILY:
-      next.setDate(next.getDate() + 1);
-      break;
-    case PERIODS.WEEKLY:
-      next.setDate(next.getDate() + 7);
-      break;
-    case PERIODS.MONTHLY:
-      next.setMonth(next.getMonth() + 1);
-      break;
-    case PERIODS.YEARLY:
-      next.setFullYear(next.getFullYear() + 1);
-      break;
-    default:
-      throw ApiError.badRequest(`Unknown frequency: ${frequency}`);
+const toEndOfDay = (value) => {
+  const date = new Date(value);
+  if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    date.setUTCHours(23, 59, 59, 999);
   }
-  return next;
-};
-
-const advanceToFuture = (baseDate, frequency, now = new Date()) => {
-  let next = new Date(baseDate);
-  let safety = 0;
-  while (next <= now) {
-    next = computeNextDate(next, frequency);
-    safety++;
-    if (safety > 10000) {
-       throw ApiError.internal('Recurring schedule advanced too far');
-    }
-  }
-  return next;
+  return date;
 };
 
 
@@ -59,7 +33,10 @@ const create = async (userId, data) => {
   }
 
   
-  await accountService.checkOwnership(data.accountId, userId);
+  const account = await accountService.checkOwnership(data.accountId, userId);
+  if (!account.isActive) {
+    throw ApiError.badRequest('Cannot create a recurring transaction for an inactive account');
+  }
 
   
   if (data.categoryId) {
@@ -72,15 +49,20 @@ const create = async (userId, data) => {
 
   
   const startDate = new Date(data.startDate);
-  const endDate = data.endDate ? new Date(data.endDate) : null;
+  const endDate = data.endDate ? toEndOfDay(data.endDate) : null;
   if (endDate && endDate < startDate) {
     throw ApiError.badRequest('End date must be on or after start date');
   }
 
   
   const now = new Date();
+  const startsToday =
+    /^\d{4}-\d{2}-\d{2}$/.test(data.startDate) &&
+    data.startDate === now.toISOString().slice(0, 10);
   const firstExecution =
-    startDate > now ? startDate : advanceToFuture(startDate, data.frequency, now);
+    startDate > now || startsToday
+      ? startDate
+      : advanceToFuture(startDate, data.frequency, now, startDate);
 
   
   if (endDate && firstExecution > endDate) {
@@ -142,7 +124,12 @@ const update = async (recurringId, userId, data) => {
   const updates = {};
   for (const field of allowedFields) {
     if (data[field] !== undefined) {
-      updates[field] = field === 'title' ? data[field].trim() : data[field];
+      updates[field] =
+        field === 'title'
+          ? data[field].trim()
+          : field === 'endDate' && data[field] !== null
+          ? toEndOfDay(data[field])
+          : data[field];
     }
   }
 
@@ -160,7 +147,10 @@ const update = async (recurringId, userId, data) => {
 
   
   if (data.accountId !== undefined) {
-    await accountService.checkOwnership(data.accountId, userId);
+    const account = await accountService.checkOwnership(data.accountId, userId);
+    if (!account.isActive) {
+      throw ApiError.badRequest('Cannot assign an inactive account to a recurring transaction');
+    }
     updates.account = data.accountId;
   }
 
@@ -168,17 +158,25 @@ const update = async (recurringId, userId, data) => {
   if (data.frequency !== undefined && data.frequency !== existing.frequency) {
     updates.frequency = data.frequency;
     updates.nextExecutionDate = advanceToFuture(
-      new Date(),
+      existing.startDate,
       data.frequency,
-      new Date()
+      new Date(),
+      existing.startDate
     );
   }
 
   
   const finalStart = updates.startDate ?? existing.startDate;
-  const finalEnd = updates.endDate ?? existing.endDate;
+  const finalEnd = Object.hasOwn(updates, 'endDate')
+    ? updates.endDate
+    : existing.endDate;
   if (finalEnd && finalEnd < finalStart) {
     throw ApiError.badRequest('End date must be on or after start date');
+  }
+
+  const finalNextExecution = updates.nextExecutionDate ?? existing.nextExecutionDate;
+  if (finalEnd && finalNextExecution > finalEnd) {
+    updates.isActive = false;
   }
 
   return await recurringTransactionRepository.updateById(recurringId, updates);
@@ -206,11 +204,21 @@ const resume = async (recurringId, userId) => {
   if (template.isActive) return { message: 'Already active' };
 
   
+  const account = await accountService.checkOwnership(template.account, userId);
+  if (!account.isActive) {
+    throw ApiError.badRequest('Cannot resume a recurring transaction with an inactive account');
+  }
+
   const nextExecutionDate = advanceToFuture(
     new Date(template.nextExecutionDate),
     template.frequency,
-    new Date()
+    new Date(),
+    template.startDate
   );
+
+  if (template.endDate && nextExecutionDate > template.endDate) {
+    throw ApiError.badRequest('The recurring period has ended');
+  }
 
   await recurringTransactionRepository.updateById(recurringId, {
     isActive: true,
@@ -254,35 +262,76 @@ const executeOne = async (template) => {
   };
 
   
-  const transaction = await transactionService.create(
-    template.user,
-    transactionInput
-  );
+  const referenceNumber = transactionInput.referenceNumber;
+  const existingTransaction =
+    await transactionRepository.findByUserAndReferenceNumber(
+      template.user,
+      referenceNumber
+    );
+  const transaction =
+    existingTransaction ??
+    (await transactionService.create(template.user, transactionInput));
 
   
   const nextExecutionDate = computeNextDate(
     template.nextExecutionDate,
-    template.frequency
+    template.frequency,
+    template.startDate
   );
 
  
   const endDate = template.endDate ? new Date(template.endDate) : null;
   const stillActive = !endDate || nextExecutionDate <= endDate;
 
-  await recurringTransactionRepository.updateExecutionDates(
+  const advanced = await recurringTransactionRepository.updateExecutionDates(
     template._id,
     template.nextExecutionDate,
-    nextExecutionDate
+    nextExecutionDate,
+    template.executionLockUntil,
+    stillActive
   );
-
-  
-  if (!stillActive) {
-    await recurringTransactionRepository.deactivate(template._id);
+  if (!advanced) {
+    throw ApiError.conflict('Recurring execution lease was lost before completion');
   }
 
   return { transaction, nextExecutionDate, stillActive };
 };
 
+
+const notifyRecurringExecution = async (
+  userId,
+  recurringId,
+  scheduledDate,
+  notificationType,
+  title,
+  message
+) => {
+  try {
+    const exists = await notificationService.existsForEntity(
+      userId,
+      notificationType,
+      recurringId,
+      scheduledDate
+    );
+    if (exists) return;
+
+    await notificationService.create({
+      user: userId,
+      title,
+      message,
+      notificationType,
+      relatedEntity: {
+        entityType: 'RecurringTransaction',
+        entityId: recurringId,
+      },
+    });
+  } catch (err) {
+    logger.error('Recurring execution notification failed', {
+      recurringId: String(recurringId),
+      error: err.message,
+    });
+  }
+};
 
 const executeDue = async (asOf = new Date()) => {
   const due = await recurringTransactionRepository.findDueForExecution(asOf);
@@ -290,80 +339,69 @@ const executeDue = async (asOf = new Date()) => {
   let failed = 0;
 
   for (const template of due) {
+    let claimed = null;
     try {
-      
-      if (template.lastExecutionDate) {
-        const alreadyRan =
-          new Date(template.lastExecutionDate).getTime() ===
-          new Date(template.nextExecutionDate).getTime();
-        if (alreadyRan) {
-          
-          logger.warn('Recurring template has already executed its current occurrence', {
-            recurringId: String(template._id),
-          });
-          continue;
-        }
-      }
+      claimed = await recurringTransactionRepository.claimForExecution(
+        template._id,
+        template.nextExecutionDate,
+        new Date()
+      );
+      if (!claimed) continue;
 
-       const account = await accountService.checkOwnership(
-        template.account._id ?? template.account,
-        template.user._id ?? template.user
+      const account = await accountService.checkOwnership(
+        claimed.account,
+        claimed.user
       );
       if (!account.isActive) {
         logger.warn('Recurring template skipped — account inactive', {
-          recurringId: String(template._id),
+          recurringId: String(claimed._id),
         });
-        await recurringTransactionRepository.deactivate(template._id);
+        await recurringTransactionRepository.deactivate(claimed._id);
         continue;
       }
 
      
-      const result = await executeOne(template);
+      await executeOne(claimed);
       executed++;
 
-      notificationService
-        .create({
-          user: template.user,
-          title: `Recurring transaction executed: ${template.title}`,
-          message:
-            `${template.title} ran on ${new Date(template.nextExecutionDate).toISOString().split('T')[0]}. ` +
-            `Amount: ${(template.amountCents / 100).toFixed(2)}.`,
-          notificationType: NOTIFICATION_TYPES.RECURRING_DUE,
-          relatedEntity: { entityType: 'RecurringTransaction', entityId: template._id },
-        })
-        .catch((err) => {
-          logger.error('Failed to create recurring execution notification', {
-            recurringId: String(template._id),
-            error: err.message,
-          });
-        });
-
-      
+      await notifyRecurringExecution(
+        claimed.user,
+        claimed._id,
+        claimed.nextExecutionDate,
+        NOTIFICATION_TYPES.RECURRING_DUE,
+        `Recurring transaction executed: ${claimed.title}`,
+        `${claimed.title} ran on ${new Date(claimed.nextExecutionDate).toISOString().split('T')[0]}. Amount: ${(claimed.amountCents / 100).toFixed(2)}.`
+      );
     } catch (err) {
       failed++;
+      if (claimed) {
+        try {
+          await recurringTransactionRepository.releaseExecutionClaim(
+            claimed._id,
+            claimed.nextExecutionDate,
+            claimed.executionLockUntil
+          );
+        } catch (releaseError) {
+          logger.error('Failed to release recurring execution lease', {
+            recurringId: String(claimed._id),
+            error: releaseError.message,
+          });
+        }
+      }
       logger.error('Recurring execution failed', {
         recurringId: String(template._id),
         error: err.message,
       });
 
       
-      notificationService
-        .create({
-          user: template.user,
-          title: `Recurring transaction failed: ${template.title}`,
-          message:
-            `We couldn't run "${template.title}" on ` +
-            `${new Date(template.nextExecutionDate).toISOString().split('T')[0]}. ` +
-            `Reason: ${err.message}.`,
-          notificationType: NOTIFICATION_TYPES.RECURRING_FAILED,
-          relatedEntity: { entityType: 'RecurringTransaction', entityId: template._id },
-        })
-        .catch((notifyErr) => {
-          logger.error('Failed to create failure notification', {
-            recurringId: String(template._id),
-            error: notifyErr.message,
-          });
-        });
+      await notifyRecurringExecution(
+        template.user,
+        template._id,
+        template.nextExecutionDate,
+        NOTIFICATION_TYPES.RECURRING_FAILED,
+        `Recurring transaction failed: ${template.title}`,
+        `We couldn't run "${template.title}" on ${new Date(template.nextExecutionDate).toISOString().split('T')[0]}. Reason: ${err.message}.`
+      );
     }
   }
 
@@ -384,7 +422,6 @@ export default {
   pause,
   resume,
   remove,
-  executeOne,
   executeDue,
   upcoming,
 };

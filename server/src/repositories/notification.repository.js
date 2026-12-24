@@ -37,6 +37,19 @@ const findUnreadByUser = (userId, limit = 20) =>
 const countUnreadByUser = async (userId) =>
   Notification.countDocuments({ user: userId, isRead: false });
 
+const existsByUserTypeEntitySince = (
+  userId,
+  notificationType,
+  entityId,
+  since
+) =>
+  Notification.exists({
+    user: userId,
+    notificationType,
+    'relatedEntity.entityId': entityId,
+    createdAt: { $gte: since },
+  });
+
 const create = (data) => Notification.create(data);
 
 const createMany = (dataArray) => Notification.insertMany(dataArray);
@@ -71,6 +84,7 @@ export default {
   countByUser,
   findUnreadByUser,
   countUnreadByUser,
+  existsByUserTypeEntitySince,
   create,
   createMany,
   save,

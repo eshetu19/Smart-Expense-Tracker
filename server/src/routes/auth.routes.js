@@ -48,12 +48,14 @@ router.post(
 
 router.post(
   '/reset-password',
+  rateLimiter.authLimiter,
   validate(resetPasswordSchema),
   authController.resetPassword
 );
 
 router.post(
   '/verify-email',
+  rateLimiter.authLimiter,
   validate(verifyEmailSchema),
   authController.verifyEmail
 );

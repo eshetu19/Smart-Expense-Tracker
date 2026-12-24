@@ -39,7 +39,9 @@ const accountSchema=new mongoose.Schema(
         default:DEFAULTS.CURRENCY,
         uppercase:true,
         trim:true,
-        maxlength:3
+        minlength:3,
+        maxlength:3,
+        match: [/^[A-Z]{3}$/, 'Currency must be a 3-letter uppercase code']
 
      },
      color:{

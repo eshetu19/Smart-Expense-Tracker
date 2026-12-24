@@ -24,10 +24,7 @@ const findDueForExecution = (asOf = new Date()) =>
   RecurringTransaction.find({
     isActive: true,
     nextExecutionDate: { $lte: asOf },
-  })
-    .populate('category', 'name transactionType')
-    .populate('account', 'name')
-    .sort({ nextExecutionDate: 1 });
+  }).sort({ nextExecutionDate: 1 });
 
 const findUpcomingInDays = (userId, days = 7) => {
   const now = new Date();
@@ -44,6 +41,9 @@ const findUpcomingInDays = (userId, days = 7) => {
 const countActiveByUser = async (userId) =>
   RecurringTransaction.countDocuments({ user: userId, isActive: true });
 
+const countByAccount = (accountId, userId) =>
+  RecurringTransaction.countDocuments({ account: accountId, user: userId });
+
 const create = (data) => RecurringTransaction.create(data);
 
 const save = (recurring) => recurring.save();
@@ -54,15 +54,66 @@ const updateById = (id, data) =>
     runValidators: true,
   });
 
-const updateExecutionDates = (id, lastExecutionDate, nextExecutionDate) =>
-  RecurringTransaction.findByIdAndUpdate(
-    id,
-    { lastExecutionDate, nextExecutionDate },
+const claimForExecution = (id, expectedNextExecutionDate, now = new Date()) =>
+  RecurringTransaction.findOneAndUpdate(
+    {
+      _id: id,
+      isActive: true,
+      nextExecutionDate: expectedNextExecutionDate,
+      $or: [
+        { executionLockUntil: null },
+        { executionLockUntil: { $lt: now } },
+      ],
+    },
+    { $set: { executionLockUntil: new Date(now.getTime() + 30 * 60 * 1000) } },
+    { new: true }
+  );
+
+const updateExecutionDates = (
+  id,
+  lastExecutionDate,
+  nextExecutionDate,
+  expectedLockUntil,
+  isActive
+) =>
+  RecurringTransaction.findOneAndUpdate(
+    {
+      _id: id,
+      nextExecutionDate: lastExecutionDate,
+      executionLockUntil: expectedLockUntil,
+    },
+    {
+      $set: {
+        lastExecutionDate,
+        nextExecutionDate,
+        executionLockUntil: null,
+        isActive,
+      },
+    },
+    { new: true }
+  );
+
+const releaseExecutionClaim = (
+  id,
+  expectedNextExecutionDate,
+  expectedLockUntil
+) =>
+  RecurringTransaction.findOneAndUpdate(
+    {
+      _id: id,
+      nextExecutionDate: expectedNextExecutionDate,
+      executionLockUntil: expectedLockUntil,
+    },
+    { $set: { executionLockUntil: null } },
     { new: true }
   );
 
 const deactivate = (id) =>
-  RecurringTransaction.findByIdAndUpdate(id, { isActive: false }, { new: true });
+  RecurringTransaction.findByIdAndUpdate(
+    id,
+    { $set: { isActive: false, executionLockUntil: null } },
+    { new: true }
+  );
 
 const activate = (id) =>
   RecurringTransaction.findByIdAndUpdate(id, { isActive: true }, { new: true });
@@ -74,6 +125,9 @@ const deleteAllByUser = (userId) =>
 
 const deleteAllByAccount = (accountId) =>
   RecurringTransaction.deleteMany({ account: accountId });
+
+const countByCategory = (categoryId) =>
+  RecurringTransaction.countDocuments({ category: categoryId });
 
 const deleteAllByCategory = (categoryId) =>
   RecurringTransaction.deleteMany({ category: categoryId });
@@ -87,14 +141,18 @@ export default {
   findDueForExecution,
   findUpcomingInDays,
   countActiveByUser,
+  countByAccount,
   create,
   save,
   updateById,
+  claimForExecution,
   updateExecutionDates,
+  releaseExecutionClaim,
   deactivate,
   activate,
   deleteById,
   deleteAllByUser,
   deleteAllByAccount,
+  countByCategory,
   deleteAllByCategory,
 };

@@ -1,17 +1,15 @@
 
-import fs from 'fs/promises';
-import path from 'path';
 import crypto from 'crypto';
 import reportExportRepository from '../repositories/reportExport.repository.js';
 import budgetRepository from '../repositories/budget.repository.js';
 import transactionService from './transaction.service.js';
 import budgetService from './budget.service.js';
 import savingsGoalService from './savingsGoal.service.js';
-import userSettingsService from './userSettings.service.js';
 import fileService from './file.service.js';
 import notificationService from './notification.service.js';
 import logger from '../utils/logger.js';
 import ApiError from '../utils/ApiError.js';
+import config from '../config/index.js';
 import {
   REPORT_TYPES,
   EXPORT_FORMATS,
@@ -31,64 +29,127 @@ const formatDate = (date) => {
 
 const csvEscape = (value) => {
   if (value === null || value === undefined) return '';
-  const str = String(value);
-  if (str.includes(',') || str.includes('"') || str.includes('\n')) {
+  const raw = String(value);
+  const str = /^[\t\r ]*[=+\-@]/.test(raw) ? `'${raw}` : raw;
+  if (str.includes(',') || str.includes('"') || str.includes('\n') || str.includes('\r')) {
     return `"${str.replace(/"/g, '""')}"`;
   }
   return str;
 };
 
 
-const buildCsv = (headers, rows) => {
-  const lines = [headers.map(csvEscape).join(',')];
-  for (const row of rows) {
-    lines.push(row.map(csvEscape).join(','));
-  }
-  return lines.join('\n');
-};
-
-
 const buildPdf = (title, lines) => {
-  const content = [
-    'BT',
-    '/F1 12 Tf',
-    '20 800 Td',
-    `(${title.replace(/[()\\]/g, '\\$&')}) Tj`,
-    '/F1 10 Tf',
-    ...lines.map((line) => {
-      const escaped = line.replace(/[()\\]/g, '\\$&');
-      return `0 -16 Td (${escaped}) Tj`;
-    }),
-    'ET',
-  ].join('\n');
+  const toPdfText = (value) =>
+    String(value).normalize('NFKD').replace(/[^\x20-\x7E]/g, '?');
 
+  const wrapLine = (value, maxLength = 95) => {
+    const text = toPdfText(value);
+    if (!text) return [''];
+
+    const wrapped = [];
+    for (let index = 0; index < text.length; index += maxLength) {
+      wrapped.push(text.slice(index, index + maxLength));
+    }
+    return wrapped;
+  };
+
+  const safeTitle = toPdfText(title);
+  const safeLines = lines.flatMap((line) => wrapLine(line));
+  const linesPerPage = 44;
+  const pageLines = [];
+
+  for (let index = 0; index < safeLines.length; index += linesPerPage) {
+    pageLines.push(safeLines.slice(index, index + linesPerPage));
+  }
+
+  if (pageLines.length === 0) pageLines.push([]);
+
+  const escapePdfText = (value) => value.replace(/[()\\]/g, '\\$&');
+  const pageContents = pageLines.map((page, pageIndex) => {
+    const commands = [
+      'BT',
+      '/F1 12 Tf',
+      '20 800 Td',
+      '(' + escapePdfText(pageIndex === 0 ? safeTitle : safeTitle + ' (continued)') + ') Tj',
+      '/F1 9 Tf',
+    ];
+
+    page.forEach((line) => {
+      commands.push('0 -16 Td (' + escapePdfText(line) + ') Tj');
+    });
+
+    commands.push('ET');
+    return commands.join('\n');
+  });
+
+  const pageCount = pageContents.length;
+  const fontObjectNumber = 3 + pageCount * 2;
   const objects = [
     '<< /Type /Catalog /Pages 2 0 R >>',
-    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
-    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
-    `<< /Length ${content.length} >>\nstream\n${content}\nendstream`,
-    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+    '<< /Type /Pages /Kids [' +
+      pageContents.map((_, index) => (3 + index * 2) + ' 0 R').join(' ') +
+      '] /Count ' + pageCount + ' >>',
   ];
+
+  pageContents.forEach((content, index) => {
+    const pageObjectNumber = 3 + index * 2;
+    const contentObjectNumber = pageObjectNumber + 1;
+
+    objects.push(
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents ' +
+        contentObjectNumber +
+        ' 0 R /Resources << /Font << /F1 ' +
+        fontObjectNumber +
+        ' 0 R >> >> >>'
+    );
+    objects.push(
+      '<< /Length ' +
+        Buffer.byteLength(content, 'ascii') +
+        ' >>\nstream\n' +
+        content +
+        '\nendstream'
+    );
+  });
+
+  objects.push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>');
 
   let pdf = '%PDF-1.4\n';
   const offsets = [];
-  objects.forEach((obj, i) => {
-    offsets.push(pdf.length);
-    pdf += `${i + 1} 0 obj\n${obj}\nendobj\n`;
+  objects.forEach((object, index) => {
+    offsets.push(Buffer.byteLength(pdf, 'ascii'));
+    pdf += (index + 1) + ' 0 obj\n' + object + '\nendobj\n';
   });
-  const xrefOffset = pdf.length;
-  pdf += `xref\n0 ${objects.length + 1}\n`;
+
+  const xrefOffset = Buffer.byteLength(pdf, 'ascii');
+  pdf += 'xref\n0 ' + (objects.length + 1) + '\n';
   pdf += '0000000000 65535 f \n';
   offsets.forEach((offset) => {
-    pdf += `${String(offset).padStart(10, '0')} 00000 n \n`;
+    pdf += String(offset).padStart(10, '0') + ' 00000 n \n';
   });
-  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF`;
+  pdf +=
+    'trailer\n<< /Size ' +
+    (objects.length + 1) +
+    ' /Root 1 0 R >>\nstartxref\n' +
+    xrefOffset +
+    '\n%%EOF';
 
-  return Buffer.from(pdf, 'binary');
+  return Buffer.from(pdf, 'ascii');
 };
 
 
 const createRequest = async (userId, data) => {
+  const supportedTypes = [
+    REPORT_TYPES.CATEGORY_BREAKDOWN,
+    REPORT_TYPES.MONTHLY_SUMMARY,
+    REPORT_TYPES.CASH_FLOW,
+  ];
+  if (!supportedTypes.includes(data.reportType)) {
+    throw ApiError.badRequest('Unsupported report type');
+  }
+  if (![EXPORT_FORMATS.PDF, EXPORT_FORMATS.CSV].includes(data.exportFormat)) {
+    throw ApiError.badRequest('Only PDF and CSV exports are supported');
+  }
+
   validateFilters(data.reportType, data.filters);
 
   const storageKey = `${userId}/${data.reportType}_${Date.now()}_${crypto
@@ -114,7 +175,17 @@ const createRequest = async (userId, data) => {
     expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
   });
 
-  return report;
+  return serializeReportMetadata(report);
+};
+
+const serializeReportMetadata = (report) => {
+  const result = report.toObject ? report.toObject() : { ...report };
+  delete result.storageKey;
+  result.downloadUrl =
+    result.status === 'COMPLETED'
+      ? `${config.app.apiPrefix}/reports/${result._id}/download`
+      : null;
+  return result;
 };
 
 
@@ -146,11 +217,18 @@ const validateFilters = (reportType, filters) => {
 
 
 const generate = async (reportId) => {
-  const report = await reportExportRepository.findById(reportId);
-  if (!report) throw ApiError.notFound('Report not found');
-  if (report.status === 'COMPLETED') return report;
+  const existing = await reportExportRepository.findById(reportId);
+  if (!existing) throw ApiError.notFound('Report not found');
+  if (existing.status === 'COMPLETED') return existing;
 
-  await reportExportRepository.updateStatus(reportId, 'PROCESSING');
+  const staleBefore = new Date(Date.now() - 15 * 60 * 1000);
+  const report = await reportExportRepository.claimForProcessing(
+    reportId,
+    staleBefore
+  );
+  if (!report) return await reportExportRepository.findById(reportId);
+
+  let generatedFilePath = null;
 
   try {
     const userId = report.user;
@@ -183,11 +261,18 @@ const generate = async (reportId) => {
     const fileMeta = await fileService.saveFile(fakeFile, {
       folder: 'reportExports',
     });
+    generatedFilePath = fileMeta.filePath;
 
-    await reportExportRepository.updateById(reportId, {
-      storageKey: fileMeta.filePath,
+    const completedReport = await reportExportRepository.updateById(reportId, {
+      storageKey: generatedFilePath,
       status: 'COMPLETED',
     });
+
+    if (!completedReport) {
+      throw ApiError.notFound('Report was removed before generation completed');
+    }
+
+    generatedFilePath = null;
 
     notificationService
       .create({
@@ -212,33 +297,80 @@ const generate = async (reportId) => {
       reportId: String(reportId),
       error: err.message,
     });
-    await reportExportRepository.updateStatus(reportId, 'FAILED');
+    if (generatedFilePath) {
+      try {
+        await fileService.deleteFile(generatedFilePath);
+      } catch (cleanupError) {
+        logger.error('Failed to clean up incomplete report export file', {
+          reportId: String(reportId),
+          error: cleanupError.message,
+        });
+      }
+    }
+
+    try {
+      await reportExportRepository.updateStatus(reportId, 'FAILED');
+    } catch (statusError) {
+      logger.error('Failed to update report status after generation error', {
+        reportId: String(reportId),
+        error: statusError.message,
+      });
+    }
     throw err;
   }
 };
 
 
+const buildCurrencySummaries = (rows) => {
+  const summaries = new Map();
+
+  for (const row of rows) {
+    const currency = row._id.currency ?? 'UNKNOWN';
+    if (!summaries.has(currency)) {
+      summaries.set(currency, {
+        currency,
+        income: { total: 0, count: 0 },
+        expense: { total: 0, count: 0 },
+      });
+    }
+
+    const summary = summaries.get(currency);
+    if (row._id.type === TRANSACTION_TYPES.INCOME) {
+      summary.income = { total: row.total, count: row.count };
+    } else if (row._id.type === TRANSACTION_TYPES.EXPENSE) {
+      summary.expense = { total: row.total, count: row.count };
+    }
+  }
+
+  return Array.from(summaries.values()).map((summary) => ({
+    ...summary,
+    netCents: summary.income.total - summary.expense.total,
+  }));
+};
+
 const buildMonthlySummary = async (userId, filters) => {
   const { startDate, endDate } = filters;
-  const currency = await userSettingsService.getPreferredCurrency(userId);
-
-  const byType = await transactionService.summaryByType(userId, startDate, endDate);
+  const groupedTotals = await transactionService.summaryByTypeByCurrency(
+    userId,
+    startDate,
+    endDate
+  );
+  const currencies = buildCurrencySummaries(groupedTotals);
 
   return {
     title: `Monthly Summary (${formatDate(startDate)} – ${formatDate(endDate)})`,
     sections: [
       {
-        heading: 'Overview',
-        rows: [
-          ['Total income', formatCents(byType.INCOME.total, currency)],
-          ['Income transactions', String(byType.INCOME.count)],
-          ['Total expenses', formatCents(byType.EXPENSE.total, currency)],
-          ['Expense transactions', String(byType.EXPENSE.count)],
-          [
-            'Net',
-            formatCents(byType.INCOME.total - byType.EXPENSE.total, currency),
-          ],
-        ],
+        heading: 'Overview by currency',
+        headers: ['Currency', 'Total income', 'Income transactions', 'Total expenses', 'Expense transactions', 'Net'],
+        rows: currencies.map((item) => [
+          item.currency,
+          formatCents(item.income.total, item.currency),
+          String(item.income.count),
+          formatCents(item.expense.total, item.currency),
+          String(item.expense.count),
+          formatCents(item.netCents, item.currency),
+        ]),
       },
     ],
   };
@@ -276,22 +408,26 @@ const buildCategoryBreakdown = async (userId, filters) => {
 
 const buildCashFlow = async (userId, filters) => {
   const { startDate, endDate } = filters;
-  const currency = await userSettingsService.getPreferredCurrency(userId);
-
-  const byType = await transactionService.summaryByType(userId, startDate, endDate);
-  const net = byType.INCOME.total - byType.EXPENSE.total;
+  const groupedTotals = await transactionService.summaryByTypeByCurrency(
+    userId,
+    startDate,
+    endDate
+  );
+  const currencies = buildCurrencySummaries(groupedTotals);
 
   return {
     title: `Cash Flow (${formatDate(startDate)} – ${formatDate(endDate)})`,
     sections: [
       {
-        heading: 'Cash flow',
-        rows: [
-          ['Money in', formatCents(byType.INCOME.total, currency)],
-          ['Money out', formatCents(byType.EXPENSE.total, currency)],
-          ['Net cash flow', formatCents(net, currency)],
-          ['Status', net >= 0 ? 'Positive' : 'Negative'],
-        ],
+        heading: 'Cash flow by currency',
+        headers: ['Currency', 'Money in', 'Money out', 'Net cash flow', 'Status'],
+        rows: currencies.map((item) => [
+          item.currency,
+          formatCents(item.income.total, item.currency),
+          formatCents(item.expense.total, item.currency),
+          formatCents(item.netCents, item.currency),
+          item.netCents >= 0 ? 'Positive' : 'Negative',
+        ]),
       },
     ],
   };
@@ -303,9 +439,7 @@ const serializeReport = (report, body) => {
     return serializeCsv(body);
   }
   if (report.exportFormat === EXPORT_FORMATS.XLSX) {
-    throw ApiError.badRequest(
-      'XLSX export requires the exceljs library — install and wire it'
-    );
+    throw ApiError.badRequest('XLSX export is not currently supported');
   }
   return serializePdf(body);
 };
@@ -314,7 +448,7 @@ const serializeCsv = (body) => {
   const lines = [];
   body.sections.forEach((section) => {
     lines.push(section.heading);
-    if (section.headers) lines.push(section.headers.join(','));
+    if (section.headers) lines.push(section.headers.map(csvEscape).join(','));
     section.rows.forEach((row) => lines.push(row.map(csvEscape).join(',')));
     lines.push('');
   });
@@ -336,14 +470,20 @@ const serializePdf = (body) => {
 const getById = async (reportId, userId) => {
   const report = await reportExportRepository.findByIdAndUser(reportId, userId);
   if (!report) throw ApiError.notFound('Report not found');
+  return serializeReportMetadata(report);
+};
 
-  if (report.status === 'COMPLETED') {
-    return {
-      ...report.toObject(),
-      downloadUrl: fileService.buildPublicUrl(report.storageKey),
-    };
+const getDownloadFile = async (reportId, userId) => {
+  const report = await reportExportRepository.findByIdAndUser(reportId, userId);
+  if (!report) throw ApiError.notFound('Report not found');
+  if (report.status !== 'COMPLETED' || !report.storageKey) {
+    throw ApiError.conflict('Report is not ready for download');
   }
-  return report;
+
+  return {
+    filePath: fileService.getAbsolutePath(report.storageKey),
+    fileName: report.fileName,
+  };
 };
 
 
@@ -357,7 +497,7 @@ const list = async (userId, options = {}) => {
   ]);
 
   return {
-    items,
+    items: items.map(serializeReportMetadata),
     pagination: {
       page,
       limit,
@@ -375,14 +515,7 @@ const remove = async (reportId, userId) => {
   if (!report) throw ApiError.notFound('Report not found');
 
   if (report.storageKey) {
-    try {
-      await fileService.deleteFile(report.storageKey);
-    } catch (err) {
-      logger.warn('Failed to delete report file', {
-        reportId: String(reportId),
-        error: err.message,
-      });
-    }
+    await fileService.deleteFile(report.storageKey);
   }
 
   await reportExportRepository.deleteByIdAndUser(reportId, userId);
@@ -391,7 +524,8 @@ const remove = async (reportId, userId) => {
 
 
 const processPending = async () => {
-  const pending = await reportExportRepository.findPending();
+  const staleBefore = new Date(Date.now() - 15 * 60 * 1000);
+  const pending = await reportExportRepository.findPending(staleBefore);
   let processed = 0;
   let failed = 0;
 
@@ -493,13 +627,16 @@ const dashboard = async (userId) => {
 
 
 const incomeExpense = async (userId, startDate, endDate) => {
-  const byType = await transactionService.summaryByType(userId, startDate, endDate);
+  const groupedTotals = await transactionService.summaryByTypeByCurrency(
+    userId,
+    startDate,
+    endDate
+  );
+
   return {
     startDate,
     endDate,
-    income: byType.INCOME,
-    expense: byType.EXPENSE,
-    netCents: byType.INCOME.total - byType.EXPENSE.total,
+    currencies: buildCurrencySummaries(groupedTotals),
   };
 };
 
@@ -555,17 +692,24 @@ const monthlySummary = async (userId, months = 6) => {
 
 
 const cashFlow = async (userId, startDate, endDate) => {
-  const byType = await transactionService.summaryByType(userId, startDate, endDate);
-  const netCents = byType.INCOME.total - byType.EXPENSE.total;
+  const groupedTotals = await transactionService.summaryByTypeByCurrency(
+    userId,
+    startDate,
+    endDate
+  );
+  const currencies = buildCurrencySummaries(groupedTotals);
 
   return {
     startDate,
     endDate,
-    moneyIn: byType.INCOME.total,
-    moneyOut: byType.EXPENSE.total,
-    netCents,
-    isPositive: netCents >= 0,
-    transactionCount: byType.INCOME.count + byType.EXPENSE.count,
+    currencies: currencies.map((item) => ({
+      currency: item.currency,
+      moneyIn: item.income.total,
+      moneyOut: item.expense.total,
+      netCents: item.netCents,
+      isPositive: item.netCents >= 0,
+      transactionCount: item.income.count + item.expense.count,
+    })),
   };
 };
 
@@ -613,6 +757,7 @@ export default {
   createRequest,
   generate,
   getById,
+  getDownloadFile,
   list,
   remove,
   processPending,

@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import '../models/Account.js';
 import '../models/Category.js';
 import '../models/Tag.js';
@@ -21,27 +22,32 @@ import fileService from './file.service.js';
 import logger from '../utils/logger.js';
 import ApiError from '../utils/ApiError.js';
 import {
+  getTransactionBalanceDelta,
+  getTransactionBalanceAccountId,
+} from '../utils/transactionBalance.js';
+import {
   TRANSACTION_TYPES,
   TRANSACTION_STATUSES,
 } from '../config/constants.js';
 
-const balanceDelta = (transactionType, amountCents) => {
-  return transactionType === TRANSACTION_TYPES.INCOME
-    ? +amountCents
-    : -amountCents;
-};
+const applyBalanceForTransaction = async (
+  transaction,
+  sign,
+  userId,
+  session
+) => {
+  if (transaction.status !== TRANSACTION_STATUSES.COMPLETED) return;
 
-const applyBalanceForTransaction = async (transaction, sign = 1) => {
-  const delta =
-    sign * balanceDelta(transaction.transactionType, transaction.amountCents);
-  const accountId =
-    transaction.transactionType === TRANSACTION_TYPES.INCOME
-      ? transaction.toAccount
-      : transaction.fromAccount;
+  const delta = getTransactionBalanceDelta(transaction, sign);
+  const accountId = getTransactionBalanceAccountId(transaction);
 
-  if (!accountId) return;
+  if (delta === 0 || !accountId) return;
 
-  await accountService.adjustBalance(accountId, delta);
+  await accountService.adjustBalance(accountId, delta, userId, {
+    session,
+    requireSufficientFunds:
+      sign === 1 && transaction.transactionType === TRANSACTION_TYPES.EXPENSE,
+  });
 };
 
 const validateAccountsForType = (transactionType, fromAccount, toAccount) => {
@@ -72,23 +78,20 @@ const create = async (userId, data) => {
   validateAccountsForType(data.transactionType, data.fromAccount, data.toAccount);
 
   
-  const sourceAccount = data.fromAccount
-    ? await accountService.checkOwnership(data.fromAccount, userId)
-    : null;
-  const destAccount = data.toAccount
-    ? await accountService.checkOwnership(data.toAccount, userId)
-    : null;
-
-  if (
-    data.transactionType === TRANSACTION_TYPES.EXPENSE &&
-    sourceAccount &&
-    sourceAccount.currentBalanceCents < data.amountCents
-  ) {
-    throw ApiError.badRequest('Insufficient funds in source account');
+  if (data.fromAccount) {
+    const account = await accountService.checkOwnership(data.fromAccount, userId);
+    if (!account.isActive) {
+      throw ApiError.badRequest('Cannot create a transaction from an inactive account');
+    }
+  }
+  if (data.toAccount) {
+    const account = await accountService.checkOwnership(data.toAccount, userId);
+    if (!account.isActive) {
+      throw ApiError.badRequest('Cannot create a transaction into an inactive account');
+    }
   }
 
- 
-  const category = await categoryService.checkTypeCompatible(
+  await categoryService.checkTypeCompatible(
     data.categoryId,
     data.transactionType,
     userId
@@ -98,40 +101,51 @@ const create = async (userId, data) => {
   const tagIds = await tagService.resolveOrCreate(userId, data.tags);
 
   
-  const transaction = await transactionRepository.create({
-    user: userId,
-    category: data.categoryId ?? null,
-    fromAccount: data.fromAccount ?? null,
-    toAccount: data.toAccount ?? null,
-    transactionType: data.transactionType,
-    amountCents: data.amountCents,
-    title: data.title.trim(),
-    description: data.description ?? null,
-    paymentMethod: data.paymentMethod ?? null,
-    transactionDate: data.transactionDate,
-    status: data.status ?? TRANSACTION_STATUSES.COMPLETED,
-    referenceNumber: data.referenceNumber ?? null,
-    location: data.location ?? null,
-  });
+  const session = await mongoose.startSession();
+  let transactionId;
 
- 
-  await applyBalanceForTransaction(transaction, 1);
+  try {
+    await session.withTransaction(async () => {
+      const transaction = await transactionRepository.create(
+        {
+          user: userId,
+          category: data.categoryId ?? null,
+          fromAccount: data.fromAccount ?? null,
+          toAccount: data.toAccount ?? null,
+          transactionType: data.transactionType,
+          amountCents: data.amountCents,
+          title: data.title.trim(),
+          description: data.description ?? null,
+          paymentMethod: data.paymentMethod ?? null,
+          transactionDate: data.transactionDate,
+          status: data.status ?? TRANSACTION_STATUSES.COMPLETED,
+          referenceNumber: data.referenceNumber ?? null,
+          location: data.location ?? null,
+        },
+        { session }
+      );
 
- 
-  if (tagIds.length > 0) {
-    await transactionTagRepository.createMany(
-      tagIds.map((tagId) => ({ transaction: transaction._id, tag: tagId }))
-    );
+      await applyBalanceForTransaction(transaction, 1, userId, session);
+
+      if (tagIds.length > 0) {
+        await transactionTagRepository.createMany(
+          tagIds.map((tagId) => ({ transaction: transaction._id, tag: tagId })),
+          { session }
+        );
+      }
+
+      transactionId = transaction._id;
+    });
+  } finally {
+    await session.endSession();
   }
 
-  
-  fireBudgetAlerts(userId, transaction);
-
-  
-  return await transactionRepository.findByIdWithDetails(
-    transaction._id,
+  const created = await transactionRepository.findByIdWithDetails(
+    transactionId,
     userId
   );
+  fireBudgetAlerts(userId, created);
+  return created;
 };
 
 
@@ -184,13 +198,24 @@ const update = async (transactionId, userId, data) => {
     data.toAccount !== undefined ? data.toAccount : existing.toAccount;
   const finalCategory =
     data.categoryId !== undefined ? data.categoryId : existing.category;
+  const finalStatus = data.status ?? existing.status;
 
   validateAccountsForType(finalType, finalFrom, finalTo);
 
   
   
-  if (finalFrom) await accountService.checkOwnership(finalFrom, userId);
-  if (finalTo) await accountService.checkOwnership(finalTo, userId);
+  if (finalFrom) {
+    const account = await accountService.checkOwnership(finalFrom, userId);
+    if (!account.isActive && String(finalFrom) !== String(existing.fromAccount)) {
+      throw ApiError.badRequest('Cannot move a transaction to an inactive account');
+    }
+  }
+  if (finalTo) {
+    const account = await accountService.checkOwnership(finalTo, userId);
+    if (!account.isActive && String(finalTo) !== String(existing.toAccount)) {
+      throw ApiError.badRequest('Cannot move a transaction to an inactive account');
+    }
+  }
 
   
   await categoryService.checkTypeCompatible(finalCategory, finalType, userId);
@@ -200,18 +225,8 @@ const update = async (transactionId, userId, data) => {
     finalType !== existing.transactionType ||
     finalAmount !== existing.amountCents ||
     String(finalFrom) !== String(existing.fromAccount) ||
-    String(finalTo) !== String(existing.toAccount);
-
-  if (balanceChanged) {
-    await applyBalanceForTransaction(existing, -1);
-
-    const newDelta = balanceDelta(finalType, finalAmount);
-    const newAccountId =
-      finalType === TRANSACTION_TYPES.INCOME ? finalTo : finalFrom;
-    if (newAccountId) {
-      await accountService.adjustBalance(newAccountId, newDelta);
-    }
-  }
+    String(finalTo) !== String(existing.toAccount) ||
+    finalStatus !== existing.status;
 
   
   const allowedFields = [
@@ -233,21 +248,60 @@ const update = async (transactionId, userId, data) => {
   if (data.fromAccount !== undefined) updates.fromAccount = data.fromAccount ?? null;
   if (data.toAccount !== undefined) updates.toAccount = data.toAccount ?? null;
 
-  const updated = await transactionRepository.updateById(
-    transactionId,
-    updates
-  );
+  const tagIds =
+    data.tags !== undefined
+      ? await tagService.resolveOrCreate(userId, data.tags)
+      : null;
+  const requiresSession = balanceChanged || tagIds !== null;
+  let updated;
 
-  
-  if (data.tags !== undefined) {
-    const newTagIds = await tagService.resolveOrCreate(userId, data.tags);
-    await transactionTagRepository.deleteAllByTransaction(transactionId);
-    if (newTagIds.length > 0) {
-      await transactionTagRepository.createMany(
-        newTagIds.map((tagId) => ({ transaction: transactionId, tag: tagId }))
-      );
+  if (requiresSession) {
+    const session = await mongoose.startSession();
+    try {
+      await session.withTransaction(async () => {
+        if (balanceChanged && existing.status === TRANSACTION_STATUSES.COMPLETED) {
+          await applyBalanceForTransaction(existing, -1, userId, session);
+        }
+
+        updated = await transactionRepository.updateById(
+          transactionId,
+          updates,
+          { session, expectedUpdatedAt: existing.updatedAt }
+        );
+
+        if (!updated) {
+          throw ApiError.conflict('Transaction changed while this update was being processed. Reload and try again.');
+        }
+
+        if (balanceChanged && updated.status === TRANSACTION_STATUSES.COMPLETED) {
+          await applyBalanceForTransaction(updated, 1, userId, session);
+        }
+
+        if (tagIds !== null) {
+          await transactionTagRepository.deleteAllByTransaction(transactionId, {
+            session,
+          });
+          if (tagIds.length > 0) {
+            await transactionTagRepository.createMany(
+              tagIds.map((tagId) => ({ transaction: transactionId, tag: tagId })),
+              { session }
+            );
+          }
+        }
+      });
+    } finally {
+      await session.endSession();
+    }
+  } else {
+    updated = await transactionRepository.updateById(transactionId, updates, {
+      expectedUpdatedAt: existing.updatedAt,
+    });
+    if (!updated) {
+      throw ApiError.conflict('Transaction changed while this update was being processed. Reload and try again.');
     }
   }
+
+  await savingsContributionService.reconcileTransaction(updated);
 
   
   fireBudgetAlerts(userId, updated);
@@ -268,32 +322,47 @@ const remove = async (transactionId, userId) => {
   if (!transaction) throw ApiError.notFound('Transaction not found');
 
   
-  await applyBalanceForTransaction(transaction, -1);
-
-  
-  await transactionTagRepository.deleteAllByTransaction(transactionId);
-
-  
   const attachments =
     await transactionAttachmentRepository.findByTransaction(transactionId);
+
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      if (transaction.status === TRANSACTION_STATUSES.COMPLETED) {
+        await applyBalanceForTransaction(transaction, -1, userId, session);
+      }
+
+      await transactionTagRepository.deleteAllByTransaction(transactionId, {
+        session,
+      });
+      const deleted = await transactionRepository.deleteById(transactionId, {
+        session,
+        expectedUpdatedAt: transaction.updatedAt,
+      });
+      if (!deleted) {
+        throw ApiError.conflict('Transaction changed while deletion was being processed. Reload and try again.');
+      }
+    });
+  } finally {
+    await session.endSession();
+  }
+
   for (const attachment of attachments) {
     try {
       await fileService.deleteFile(attachment.filePath);
     } catch (err) {
-      logger.warn('Failed to delete attachment file on disk', {
+      logger.error('Failed to delete transaction attachment file after transaction deletion', {
+        transactionId: String(transactionId),
         attachmentId: String(attachment._id),
-        filePath: attachment.filePath,
         error: err.message,
       });
     }
   }
-  await transactionAttachmentRepository.deleteAllByTransaction(transactionId);
 
-    await savingsContributionService.deleteByTransaction(transactionId);
+  await transactionAttachmentRepository.deleteAllByTransaction(transactionId);
+  await savingsContributionService.deleteByTransaction(transactionId);
 
   
-  await transactionRepository.deleteById(transactionId);
-
   return { message: 'Transaction deleted' };
 };
 
@@ -327,7 +396,7 @@ const byDateRange = async (userId, startDate, endDate, filters = {}) => {
 
 
 const summaryByType = async (userId, startDate, endDate) => {
-  return await transactionRepository.sumByTypeInRange(
+  return transactionRepository.sumByTypeInRangeByCurrency(
     userId,
     startDate,
     endDate
@@ -351,7 +420,7 @@ const summaryByCategory = async (
   endDate,
   transactionType = null
 ) => {
-  return await transactionRepository.sumByCategoryInRange(
+  return transactionRepository.sumByCategoryInRangeByCurrency(
     userId,
     startDate,
     endDate,
@@ -386,7 +455,7 @@ const summaryByAccount = async (userId, accountId, startDate, endDate) => {
 };
 
 const monthlyTotals = async (userId, months = 6) => {
-  return await transactionRepository.monthlyTotals(userId, months);
+  return transactionRepository.monthlyTotalsByCurrency(userId, months);
 };
 
 const monthlyTotalsByCurrency = async (userId, months = 6) => {

@@ -10,6 +10,14 @@ import {
   TRANSACTION_TYPES,
 } from '../config/constants.js';
 
+const isValidTimeZone = (value) => {
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: value });
+    return true;
+  } catch {
+    return false;
+  }
+};
 
 export const updateSettingsSchema = z
   .object({
@@ -25,6 +33,7 @@ export const updateSettingsSchema = z
       .string()
       .max(100, 'Timezone is too long')
       .min(1, 'Timezone cannot be empty')
+      .refine(isValidTimeZone, 'Timezone must be a valid IANA timezone')
       .optional(),
 
     dateFormat: z.enum(Object.values(DATE_FORMATS)).optional(),
@@ -41,7 +50,7 @@ export const updateSettingsSchema = z
 
     defaultTransactionType: z.enum(Object.values(TRANSACTION_TYPES)).optional(),
 
-    defaultExportFormat: z.enum(Object.values(EXPORT_FORMATS)).optional(),
+    defaultExportFormat: z.enum([EXPORT_FORMATS.PDF, EXPORT_FORMATS.CSV]).optional(),
 
     firstDayOfWeek: z.enum(Object.values(FIRST_DAY_OF_WEEK)).optional(),
 

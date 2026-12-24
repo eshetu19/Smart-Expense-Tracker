@@ -3,6 +3,7 @@ import { Router } from 'express';
 import authMiddleware from '../middlewares/auth.middleware.js';
 import validate from '../middlewares/validate.middleware.js';
 import upload from '../middlewares/upload.middleware.js';
+import rateLimiter from '../middlewares/rateLimiter.middleware.js';
 import {
   createTransactionSchema,
   updateTransactionSchema,
@@ -13,7 +14,11 @@ import {
   accountIdParamSchema,
   categoryIdParamSchema,
 } from '../validations/transaction.validation.js';
-import { transactionIdParamSchema } from '../validations/transactionAttachment.validation.js';
+import {
+  transactionIdParamSchema,
+  attachmentDownloadParamSchema,
+  attachmentDeleteParamSchema,
+} from '../validations/transactionAttachment.validation.js';
 import * as transactionController from '../controllers/transaction.controller.js';
 import * as transactionAttachmentController from '../controllers/transactionAttachment.controller.js';
 
@@ -66,6 +71,7 @@ router.get(
 router.post(
   '/:transactionId/attachments',
   validate(transactionIdParamSchema, 'params'),
+  rateLimiter.uploadLimiter,
   upload.transactionAttachments,
   transactionAttachmentController.create
 );
@@ -74,6 +80,18 @@ router.get(
   '/:transactionId/attachments',
   validate(transactionIdParamSchema, 'params'),
   transactionAttachmentController.list
+);
+
+router.get(
+  '/:transactionId/attachments/:attachmentId/download',
+  validate(attachmentDownloadParamSchema, 'params'),
+  transactionAttachmentController.download
+);
+
+router.delete(
+  '/:transactionId/attachments/:id',
+  validate(attachmentDeleteParamSchema, 'params'),
+  transactionAttachmentController.remove
 );
 
 

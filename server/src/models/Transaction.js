@@ -37,18 +37,20 @@ const transactionSchema=new mongoose.Schema(
         amountCents:{
             type:Number,
             required:[true,'Amount is required'],
-            min:[1,'Amount must be greater than zero']
+            min:[1,'Amount must be greater than zero'],
+            max:[1_000_000_000,'Amount is too large']
         },
         title :{
             type:String,
             required:[true,'Title is required'],
-            trim: true
+            trim: true,
+            maxlength:150
         },
         description: {
             type:String,
             default:null,
             trim:true,
-            maxlength:500
+            maxlength:2000
         },
         paymentMethod:{
             type:String,
