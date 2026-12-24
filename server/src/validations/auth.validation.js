@@ -3,17 +3,17 @@ import { z } from 'zod';
 
 
 const emailField = z
-  .string({ required_error: 'Email is required' })
+  .string({ error: 'Email is required' })
   .email('Please provide a valid email')
   .max(255, 'Email is too long');
 
 const passwordField = z
-  .string({ required_error: 'Password is required' })
+  .string({ error: 'Password is required' })
   .min(8, 'Password must be at least 8 characters')
   .max(100, 'Password must be at most 100 characters');
 
 const usernameField = z
-  .string({ required_error: 'Username is required' })
+  .string({ error: 'Username is required' })
   .min(3, 'Username must be at least 3 characters')
   .max(50, 'Username must be at most 50 characters')
   .regex(
@@ -23,7 +23,7 @@ const usernameField = z
 
 const nameField = (label) =>
   z
-    .string({ required_error: `${label} is required` })
+    .string({ error: `${label} is required` })
     .min(1, `${label} cannot be empty`)
     .max(100, `${label} is too long`);
 
@@ -48,7 +48,7 @@ export const loginSchema = z
   .object({
     email: emailField,
     password: z
-      .string({ required_error: 'Password is required' })
+      .string({ error: 'Password is required' })
       .min(1, 'Password is required'),
     deviceInfo: z
       .object({
@@ -88,7 +88,7 @@ export const forgotPasswordSchema = z
 export const resetPasswordSchema = z
   .object({
     token: z
-      .string({ required_error: 'Reset token is required' })
+      .string({ error: 'Reset token is required' })
       .min(1, 'Reset token cannot be empty'),
     newPassword: passwordField,
   })
@@ -98,7 +98,7 @@ export const resetPasswordSchema = z
 export const verifyEmailSchema = z
   .object({
     token: z
-      .string({ required_error: 'Verification token is required' })
+      .string({ error: 'Verification token is required' })
       .min(1, 'Verification token cannot be empty'),
   })
   .strict();
