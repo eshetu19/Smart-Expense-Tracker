@@ -61,7 +61,8 @@ const reportExportSchema = new mongoose.Schema(
   }
 );
 
-reportExportSchema.index({ user: 1, exportedAt: -1 });   
+reportExportSchema.index({ user: 1, exportedAt: -1 });
+reportExportSchema.index({ expiresAt: 1 });   
 
 const ReportExport = mongoose.model('ReportExport', reportExportSchema);
 export default ReportExport;
