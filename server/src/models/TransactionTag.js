@@ -22,7 +22,7 @@ const transactionTagSchema=new mongoose.Schema(
     }
 )
 
-transactionTagSchema.index({trnasaction:1,tag:1},{unique:1})
+transactionTagSchema.index({ transaction: 1, tag: 1 }, { unique: true });
 
 const TransactionTag=mongoose.model('TransactionTag',transactionTagSchema)
 
