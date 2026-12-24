@@ -33,10 +33,10 @@ undefined  })
 export const changePasswordSchema = z
   .object({
     currentPassword: z
-      .string({ required_error: 'Current password is required' })
+      .string({ error: 'Current password is required' })
       .min(1, 'Current password cannot be empty'),
     newPassword: z
-      .string({ required_error: 'New password is required' })
+      .string({ error: 'New password is required' })
       .min(8, 'Password must be at least 8 characters')
       .max(100, 'Password must be at most 100 characters'),
   })
