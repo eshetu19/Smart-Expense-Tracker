@@ -22,9 +22,13 @@ const tagsInputField = z
 
 export const createTransactionSchema = z
   .object({
-    transactionType: z.enum(Object.values(TRANSACTION_TYPES), {
-      error: (issue) => issue.input === undefined ? 'Transaction type is required' : 'Transaction type must be INCOME or EXPENSE',
-    }),
+    transactionType: z
+      .string({ error: 'Transaction type is required' })
+      .pipe(
+        z.enum(Object.values(TRANSACTION_TYPES), {
+          error: 'Transaction type must be INCOME or EXPENSE',
+        })
+      ),
     amountCents: z
       .number({ error: 'Amount is required' })
       .int('Amount must be a whole number of cents')
