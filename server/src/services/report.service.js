@@ -585,6 +585,7 @@ const budgetPerformance = async (userId) => {
         budgetId: budget._id,
         name: budget.name,
         category: budget.category,
+        currency: budget.currency,
         amountCents: budget.amountCents,
         spentCents: spend.totalCents,
         remainingCents: Math.max(0, budget.amountCents - spend.totalCents),
