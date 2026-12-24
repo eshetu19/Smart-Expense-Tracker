@@ -133,13 +133,11 @@ const migrateTtlIndex = async (db, collectionName) => {
   }
 
   if (expiresAtIndex.expireAfterSeconds !== 0) {
-    await db.command({
-      collMod: collectionName,
-      index: {
-        name: expiresAtIndex.name,
-        expireAfterSeconds: 0,
-      },
-    });
+    await collection.dropIndex(expiresAtIndex.name);
+    await collection.createIndex(
+      { expiresAt: 1 },
+      { name: 'expiresAt_1', expireAfterSeconds: 0 }
+    );
   }
 };
 
@@ -187,7 +185,12 @@ const run = async () => {
       if (isValidCurrency(budget.currency)) continue;
 
       const currency = await getBudgetCurrency(db, budget);
-      currencyBackfills.push({ id: budget._id, currency });
+      currencyBackfills.push({
+        id: budget._id,
+        currency,
+        originalCurrency: budget.currency,
+        currencyExists: Object.hasOwn(budget, 'currency'),
+      });
       budget.currency = currency;
     }
 
@@ -240,18 +243,26 @@ const run = async () => {
       return;
     }
 
-    for (const { id, currency } of currencyBackfills) {
-      await budgetsCollection.updateOne(
-        {
-          _id: id,
-          $or: [
-            { currency: { $exists: false } },
-            { currency: null },
-            { currency: '' },
-          ],
-        },
+    for (const {
+      id,
+      currency,
+      originalCurrency,
+      currencyExists,
+    } of currencyBackfills) {
+      const originalCurrencyFilter = currencyExists
+        ? { currency: originalCurrency }
+        : { currency: { $exists: false } };
+
+      const result = await budgetsCollection.updateOne(
+        { _id: id, ...originalCurrencyFilter },
         { $set: { currency } }
       );
+
+      if (result.matchedCount !== 1) {
+        throw new Error(
+          `Budget ${id} changed during migration. Rerun the dry-run audit before applying again.`
+        );
+      }
     }
 
     await migrateBudgetIndexes(budgetsCollection);
