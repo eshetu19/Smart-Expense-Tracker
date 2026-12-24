@@ -61,8 +61,8 @@ const run = async () => {
 const start = () => {
   if (task) return;
   task = cron.schedule(SCHEDULE, run, {
-    scheduled: true,
     timezone: 'Africa/Addis_Ababa',
+    noOverlap: true,
   });
   logger.info('Report cleanup job scheduled', { schedule: SCHEDULE });
 };
