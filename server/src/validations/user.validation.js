@@ -1,12 +1,8 @@
-
 import { z } from 'zod';
-
 
 const objectIdField = z
   .string()
   .regex(/^[a-f\d]{24}$/i, 'Invalid ID format');
-
-
 
 export const updateProfileSchema = z
   .object({
@@ -26,9 +22,8 @@ export const updateProfileSchema = z
       .regex(/^[+\d][\d\s\-()]*$/, 'Phone number contains invalid characters')
       .nullable()
       .optional(),
-undefined  })
+  })
   .strict();
-
 
 export const changePasswordSchema = z
   .object({
@@ -41,7 +36,6 @@ export const changePasswordSchema = z
       .max(100, 'Password must be at most 100 characters'),
   })
   .strict();
-
 
 export const userIdSchema = z
   .object({
