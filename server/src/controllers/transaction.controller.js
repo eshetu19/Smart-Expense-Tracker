@@ -113,7 +113,7 @@ export const summaryByType = asyncHandler(async (req, res) => {
 
 
 export const summaryByCategory = asyncHandler(async (req, res) => {
-  const items = await transactionService.summaryByCategory(
+  const items = await transactionService.summaryByCategoryByCurrency(
     req.user.userId,
     req.query.startDate,
     req.query.endDate,

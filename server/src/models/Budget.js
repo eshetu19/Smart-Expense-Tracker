@@ -21,6 +21,14 @@ const budgetSchema = new mongoose.Schema(
             trim: true,
             maxlength: 100
         },
+        currency: {
+            type: String,
+            required: [true, 'Budget currency is required'],
+            uppercase: true,
+            trim: true,
+            minlength: 3,
+            maxlength: 3,
+           },
         amountCents: {
             type: Number,
             required: [true,'Budget amount is required'],
@@ -64,8 +72,10 @@ const budgetSchema = new mongoose.Schema(
 
 budgetSchema.index({user:1,isActive:1})
 budgetSchema.index({category:1})
-budgetSchema.index({user:1,category:1,period:1,startDate:1},{unique:true})
-
+budgetSchema.index(
+  { user: 1, category: 1, period: 1, startDate: 1, currency: 1 },
+  { unique: true }
+);
 budgetSchema.virtual('amount').get(function(){
     return this.amountCents/100
 })

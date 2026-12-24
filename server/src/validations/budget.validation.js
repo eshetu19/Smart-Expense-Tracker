@@ -14,7 +14,12 @@ export const createBudgetSchema = z
       .max(100, 'Budget name is too long'),
 
     categoryId: objectIdField.nullable().optional(),
-
+    currency: z
+      .string()
+      .trim()
+      .regex(/^[A-Za-z]{3}$/, 'Currency must be a 3-letter code')
+      .transform((value) => value.toUpperCase())
+      .optional(),
     amountCents: z
       .number({ required_error: 'Amount is required' })
       .int('Amount must be a whole number of cents')
