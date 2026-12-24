@@ -159,22 +159,33 @@ export const recentTransactionsQuerySchema = z.object({
 });
 
 
-export const summaryQuerySchema = z.object({
+const summaryQueryShape = {
   startDate: z
     .string({ error: 'Start date is required' })
     .refine((v) => !isNaN(new Date(v).getTime()), 'Invalid start date'),
   endDate: z
     .string({ error: 'End date is required' })
     .refine((v) => !isNaN(new Date(v).getTime()), 'Invalid end date'),
-}).refine(
-  (data) => new Date(data.startDate) <= new Date(data.endDate),
-  { message: 'End date must be on or after start date', path: ['endDate'] }
-);
+};
 
+const dateRangeRefinement = (data) =>
+  new Date(data.startDate) <= new Date(data.endDate);
 
-export const categorySummaryQuerySchema = summaryQuerySchema.extend({
-  transactionType: z.enum(Object.values(TRANSACTION_TYPES)).optional(),
-});
+const dateRangeRefinementOptions = {
+  message: 'End date must be on or after start date',
+  path: ['endDate'],
+};
+
+export const summaryQuerySchema = z
+  .object(summaryQueryShape)
+  .refine(dateRangeRefinement, dateRangeRefinementOptions);
+
+export const categorySummaryQuerySchema = z
+  .object({
+    ...summaryQueryShape,
+    transactionType: z.enum(Object.values(TRANSACTION_TYPES)).optional(),
+  })
+  .refine(dateRangeRefinement, dateRangeRefinementOptions);
 
 
 export const dateRangeQuerySchema = z.object({
