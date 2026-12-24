@@ -27,14 +27,21 @@ const findActiveForDate = (userId, date = new Date()) =>
     endDate: { $gte: date },
   }).populate('category', 'name color icon');
 
-const findActiveByCategoryForDate = (userId, categoryId, date = new Date()) =>
+const findActiveByCategoryForDate = (
+  userId,
+  categoryId,
+  date = new Date(),
+  currency
+) =>
   Budget.findOne({
     user: userId,
     category: categoryId,
+    currency,
     isActive: true,
     startDate: { $lte: date },
     endDate: { $gte: date },
   });
+
 
 const findExpiredActive = (date = new Date()) =>
   Budget.find({ isActive: true, endDate: { $lt: date } });
