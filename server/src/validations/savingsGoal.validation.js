@@ -58,9 +58,7 @@ export const changeGoalStatusSchema = z
     status: z.enum(
       [GOAL_STATUSES.PAUSED, GOAL_STATUSES.ACTIVE, GOAL_STATUSES.CANCELLED],
       {
-        errorMap: () => ({
-          message: 'Status must be PAUSED, ACTIVE, or CANCELLED',
-        }),
+        error: 'Status must be PAUSED, ACTIVE, or CANCELLED',
       }
     ),
   })
