@@ -53,14 +53,20 @@ export const updateSavingsGoalSchema = z
   .strict();
 
 
+const changeableGoalStatuses = [
+  GOAL_STATUSES.PAUSED,
+  GOAL_STATUSES.ACTIVE,
+  GOAL_STATUSES.CANCELLED,
+];
+
 export const changeGoalStatusSchema = z
   .object({
-    status: z.enum(
-      [GOAL_STATUSES.PAUSED, GOAL_STATUSES.ACTIVE, GOAL_STATUSES.CANCELLED],
-      {
-        error: 'Status must be PAUSED, ACTIVE, or CANCELLED',
-      }
-    ),
+    status: z
+      .string({ error: 'Status is required' })
+      .refine(
+        (status) => changeableGoalStatuses.includes(status),
+        { error: 'Status must be PAUSED, ACTIVE, or CANCELLED' }
+      ),
   })
   .strict();
 
