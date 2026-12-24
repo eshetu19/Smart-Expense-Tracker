@@ -14,12 +14,9 @@ import {
   TRANSACTION_STATUSES,
 } from '../config/constants.js';
 
-
-
 const computeEndDate = (startDate, period) => {
   const start = new Date(startDate);
 
-  
   const year = start.getUTCFullYear();
   const month = start.getUTCMonth();
   const day = start.getUTCDate();
@@ -28,12 +25,10 @@ const computeEndDate = (startDate, period) => {
 
   switch (period) {
     case PERIODS.DAILY:
-      
       end = new Date(Date.UTC(year, month, day, 23, 59, 59, 999));
       break;
 
     case PERIODS.WEEKLY:
-      
       end = new Date(Date.UTC(year, month, day + 6, 23, 59, 59, 999));
       break;
 
@@ -77,9 +72,9 @@ const nextPeriodStart = (currentStart, period) => {
   }
 };
 
-
 const create = async (userId, data) => {
   const count = await budgetRepository.countActiveByUser(userId);
+
   if (count >= LIMITS.MAX_BUDGETS_PER_USER) {
     throw ApiError.badRequest(
       `Maximum of ${LIMITS.MAX_BUDGETS_PER_USER} active budgets allowed`
@@ -91,10 +86,24 @@ const create = async (userId, data) => {
       data.categoryId,
       userId
     );
+
     if (category.transactionType !== TRANSACTION_TYPES.EXPENSE) {
-      throw ApiError.badRequest('Budgets can only be set for EXPENSE categories');
+      throw ApiError.badRequest(
+        'Budgets can only be set for EXPENSE categories'
+      );
     }
   }
+
+  const userSettings = await userSettingsService.getByUser(userId);
+
+  const currency = (
+    data.currency ?? userSettings.preferredCurrency
+  ).toUpperCase();
+
+  const alertPercentage =
+    data.alertPercentage ??
+    userSettings.defaultBudgetAlertPercentage ??
+    80;
 
   const endDate = data.endDate ?? computeEndDate(data.startDate, data.period);
 
@@ -108,20 +117,14 @@ const create = async (userId, data) => {
     data.startDate,
     currency
   );
+
   if (overlapping) {
     throw ApiError.conflict(
-      'You already have an active budget for this category during this period. ' +
+      'You already have an active budget for this category and currency during this period. ' +
         'Deactivate the existing budget first, or wait for it to expire.'
     );
   }
 
-  const userSettings = await userSettingsService.getByUser(userId);
-const currency = (
-  data.currency ?? userSettings.preferredCurrency
-).toUpperCase();
-
-const alertPercentage =
-  data.alertPercentage ?? userSettings.defaultBudgetAlertPercentage ?? 80;
   return await budgetRepository.create({
     user: userId,
     category: data.categoryId ?? null,
@@ -136,16 +139,19 @@ const alertPercentage =
   });
 };
 
-
-
 const getById = async (budgetId, userId) => {
   const budget = await budgetRepository.findByIdAndUser(budgetId, userId);
-  if (!budget) throw ApiError.notFound('Budget not found');
+
+  if (!budget) {
+    throw ApiError.notFound('Budget not found');
+  }
+
   return budget;
 };
 
 const list = async (userId, options = {}) => {
   const { includeInactive = false } = options;
+
   return includeInactive
     ? await budgetRepository.findByUser(userId)
     : await budgetRepository.findActiveByUser(userId);
@@ -155,10 +161,12 @@ const getActive = async (userId) => {
   return await budgetRepository.findActiveForDate(userId, new Date());
 };
 
-
 const update = async (budgetId, userId, data) => {
   const existing = await budgetRepository.findByIdAndUser(budgetId, userId);
-  if (!existing) throw ApiError.notFound('Budget not found');
+
+  if (!existing) {
+    throw ApiError.notFound('Budget not found');
+  }
 
   const allowedFields = [
     'name',
@@ -167,10 +175,13 @@ const update = async (budgetId, userId, data) => {
     'startDate',
     'endDate',
   ];
+
   const updates = {};
+
   for (const field of allowedFields) {
     if (data[field] !== undefined) {
-      updates[field] = field === 'name' ? data[field].trim() : data[field];
+      updates[field] =
+        field === 'name' ? data[field].trim() : data[field];
     }
   }
 
@@ -179,9 +190,13 @@ const update = async (budgetId, userId, data) => {
       data.categoryId,
       userId
     );
+
     if (category.transactionType !== TRANSACTION_TYPES.EXPENSE) {
-      throw ApiError.badRequest('Budgets can only be set for EXPENSE categories');
+      throw ApiError.badRequest(
+        'Budgets can only be set for EXPENSE categories'
+      );
     }
+
     updates.category = data.categoryId;
   } else if (data.categoryId === null) {
     updates.category = null;
@@ -189,6 +204,7 @@ const update = async (budgetId, userId, data) => {
 
   const finalStart = updates.startDate ?? existing.startDate;
   const finalEnd = updates.endDate ?? existing.endDate;
+
   if (new Date(finalEnd) < new Date(finalStart)) {
     throw ApiError.badRequest('End date must be on or after start date');
   }
@@ -196,59 +212,95 @@ const update = async (budgetId, userId, data) => {
   const categoryChanged = data.categoryId !== undefined;
   const datesChanged =
     data.startDate !== undefined || data.endDate !== undefined;
+
   if (categoryChanged || datesChanged) {
     const overlapping = await budgetRepository.findActiveByCategoryForDate(
       userId,
-      updates.category !== undefined ? updates.category : existing.category,
-      finalStart
+      updates.category !== undefined
+        ? updates.category
+        : existing.category,
+      finalStart,
+      existing.currency
     );
+
     if (overlapping && !overlapping._id.equals(existing._id)) {
-      throw ApiError.conflict('Another active budget already covers this period');
+      throw ApiError.conflict(
+        'Another active budget already covers this category and currency during this period'
+      );
     }
   }
 
   return await budgetRepository.updateById(budgetId, updates);
 };
 
-
 const deactivate = async (budgetId, userId) => {
   const budget = await budgetRepository.findByIdAndUser(budgetId, userId);
-  if (!budget) throw ApiError.notFound('Budget not found');
-  if (!budget.isActive) return { message: 'Budget already inactive' };
+
+  if (!budget) {
+    throw ApiError.notFound('Budget not found');
+  }
+
+  if (!budget.isActive) {
+    return { message: 'Budget already inactive' };
+  }
 
   await budgetRepository.deactivate(budgetId);
+
   return { message: 'Budget deactivated' };
 };
 
 const remove = async (budgetId, userId) => {
   const budget = await budgetRepository.findByIdAndUser(budgetId, userId);
-  if (!budget) throw ApiError.notFound('Budget not found');
+
+  if (!budget) {
+    throw ApiError.notFound('Budget not found');
+  }
 
   await budgetRepository.deleteById(budgetId);
+
   return { message: 'Budget deleted' };
 };
 
-
 const getSpend = async (budget, userId) => {
   if (budget.category) {
-    const byCat = await transactionRepository.sumByCategoryInRange(
-      userId,
-      budget.startDate,
-      budget.endDate,
-      TRANSACTION_TYPES.EXPENSE
+    const byCategory =
+      await transactionRepository.sumByCategoryInRangeByCurrency(
+        userId,
+        budget.startDate,
+        budget.endDate,
+        TRANSACTION_TYPES.EXPENSE
+      );
+
+    const row = byCategory.find(
+      (item) =>
+        String(item._id) === String(budget.category) &&
+        item.currency === budget.currency
     );
-    const row = byCat.find((r) => String(r._id) === String(budget.category));
-    return { totalCents: row?.total ?? 0, count: row?.count ?? 0 };
+
+    return {
+      totalCents: row?.total ?? 0,
+      count: row?.count ?? 0,
+    };
   }
 
-  const summary = await transactionRepository.sumByTypeInRange(
-    userId,
-    budget.startDate,
-    budget.endDate
-  );
-  return summary.EXPENSE;
-};
+  const summary =
+    await transactionRepository.sumByTypeInRangeByCurrency(
+      userId,
+      budget.startDate,
+      budget.endDate
+    );
 
+  const expenseRow = summary.find(
+    (item) =>
+      item._id.type === TRANSACTION_TYPES.EXPENSE &&
+      item._id.currency === budget.currency
+  );
+
+  return {
+    totalCents: expenseRow?.total ?? 0,
+    count: expenseRow?.count ?? 0,
+  };
+};
 
 const checkAlerts = async (userId, transaction) => {
   if (transaction.transactionType !== TRANSACTION_TYPES.EXPENSE) return;
@@ -269,17 +321,23 @@ const checkAlerts = async (userId, transaction) => {
     }
 
     const spend = await getSpend(budget, userId);
-    const percentUsed = (spend.totalCents / budget.amountCents) * 100;
+    const percentUsed =
+      budget.amountCents > 0
+        ? (spend.totalCents / budget.amountCents) * 100
+        : 0;
 
     if (spend.totalCents >= budget.amountCents) {
       await notificationService.create({
         user: userId,
         title: `Budget exceeded: ${budget.name}`,
         message:
-          `You've spent ${(spend.totalCents / 100).toFixed(2)} of your ` +
-          `${(budget.amountCents / 100).toFixed(2)} budget for "${budget.name}".`,
+          `You've spent ${budget.currency} ${(spend.totalCents / 100).toFixed(2)} of your ` +
+          `${budget.currency} ${(budget.amountCents / 100).toFixed(2)} budget for "${budget.name}".`,
         notificationType: NOTIFICATION_TYPES.BUDGET_EXCEEDED,
-        relatedEntity: { entityType: 'Budget', entityId: budget._id },
+        relatedEntity: {
+          entityType: 'Budget',
+          entityId: budget._id,
+        },
       });
     } else if (percentUsed >= budget.alertPercentage) {
       await notificationService.create({
@@ -287,16 +345,18 @@ const checkAlerts = async (userId, transaction) => {
         title: `Budget alert: ${budget.name}`,
         message:
           `You've used ${Math.round(percentUsed)}% of your ` +
-          `"${budget.name}" budget ` +
-          `(${(spend.totalCents / 100).toFixed(2)} of ` +
+          `"${budget.name}" budget (${budget.currency} ` +
+          `${(spend.totalCents / 100).toFixed(2)} of ` +
           `${(budget.amountCents / 100).toFixed(2)}).`,
         notificationType: NOTIFICATION_TYPES.BUDGET_ALERT,
-        relatedEntity: { entityType: 'Budget', entityId: budget._id },
+        relatedEntity: {
+          entityType: 'Budget',
+          entityId: budget._id,
+        },
       });
     }
   }
 };
-
 
 const renewExpired = async () => {
   const expired = await budgetRepository.findExpiredActive(new Date());
@@ -312,6 +372,7 @@ const renewExpired = async () => {
       let candidateStart = newStart;
       let candidateEnd = newEnd;
       const now = new Date();
+
       while (candidateEnd < now) {
         candidateStart = nextPeriodStart(candidateStart, budget.period);
         candidateEnd = computeEndDate(candidateStart, budget.period);
@@ -321,6 +382,7 @@ const renewExpired = async () => {
         user: budget.user,
         category: budget.category,
         name: budget.name,
+        currency: budget.currency,
         amountCents: budget.amountCents,
         period: budget.period,
         startDate: candidateStart,
@@ -338,11 +400,15 @@ const renewExpired = async () => {
     }
   }
 
-  return { processed: expired.length, renewed };
+  return {
+    processed: expired.length,
+    renewed,
+  };
 };
 
 const getProgress = async (budget, userId) => {
   const spend = await getSpend(budget, userId);
+
   const percentUsed =
     budget.amountCents > 0
       ? Math.round((spend.totalCents / budget.amountCents) * 100)
@@ -352,7 +418,10 @@ const getProgress = async (budget, userId) => {
     budget,
     spentCents: spend.totalCents,
     spentCount: spend.count,
-    remainingCents: Math.max(0, budget.amountCents - spend.totalCents),
+    remainingCents: Math.max(
+      0,
+      budget.amountCents - spend.totalCents
+    ),
     percentUsed,
     isOverBudget: spend.totalCents > budget.amountCents,
     isAlert: percentUsed >= budget.alertPercentage,
