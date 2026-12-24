@@ -11,17 +11,16 @@ const objectIdField = z
 export const createAccountSchema = z
   .object({
     name: z
-      .string({ required_error: 'Account name is required' })
+      .string({ error: 'Account name is required' })
       .min(1, 'Account name cannot be empty')
       .max(100, 'Account name is too long'),
 
     accountType: z.enum(Object.values(ACCOUNT_TYPES), {
-      required_error: 'Account type is required',
-      invalid_type_error: 'Invalid account type',
+      error: (issue) => issue.input === undefined ? 'Account type is required' : 'Invalid account type',
     }),
 
     openingBalanceCents: z
-      .number({ required_error: 'Opening balance is required' })
+      .number({ error: 'Opening balance is required' })
       .int('Opening balance must be a whole number of cents')
       .min(0, 'Opening balance cannot be negative')
       .optional()
