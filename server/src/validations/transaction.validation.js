@@ -23,7 +23,10 @@ const tagsInputField = z
 export const createTransactionSchema = z
   .object({
     transactionType: z
-      .string({ error: 'Transaction type is required' })
+      .unknown()
+      .refine((value) => value !== undefined, {
+        message: 'Transaction type is required',
+      })
       .pipe(
         z.enum(Object.values(TRANSACTION_TYPES), {
           error: 'Transaction type must be INCOME or EXPENSE',
