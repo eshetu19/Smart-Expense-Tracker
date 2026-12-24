@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { isDeepStrictEqual } from 'node:util';
 import Budget from '../../src/models/Budget.js';
 import EmailVerificationToken from '../../src/models/EmailVerificationToken.js';
 import PasswordResetToken from '../../src/models/PasswordResetToken.js';
@@ -8,7 +9,7 @@ import ReportExport from '../../src/models/ReportExport.js';
 
 const findIndex = (Model, expectedKey) =>
   Model.schema.indexes().find(([key]) =>
-    assert.deepEqual(key, expectedKey) === undefined
+    isDeepStrictEqual(key, expectedKey)
   );
 
 test('active budgets use a currency-aware partial unique index', () => {
