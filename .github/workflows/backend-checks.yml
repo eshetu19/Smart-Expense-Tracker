@@ -27,7 +27,7 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
       - name: Regenerate dependency lockfile once
-        if: github.event_name == 'push' && github.ref == 'refs/heads/build' && github.event.head_commit.message == 'chore: regenerate dependency lockfile once'
+        if: "${{ github.event_name == 'push' && github.ref == 'refs/heads/build' && github.event.head_commit.message == 'chore: regenerate dependency lockfile once' }}"
         run: |
           npm install --package-lock-only --ignore-scripts
           if ! git diff --quiet -- package-lock.json; then
