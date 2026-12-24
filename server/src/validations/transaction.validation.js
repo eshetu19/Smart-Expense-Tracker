@@ -22,9 +22,16 @@ const tagsInputField = z
 
 export const createTransactionSchema = z
   .object({
-    transactionType: z.enum(Object.values(TRANSACTION_TYPES), {
-      error: (issue) => issue.input === undefined ? 'Transaction type is required' : 'Transaction type must be INCOME or EXPENSE',
-    }),
+    transactionType: z
+      .unknown()
+      .refine((value) => value !== undefined, {
+        message: 'Transaction type is required',
+      })
+      .pipe(
+        z.enum(Object.values(TRANSACTION_TYPES), {
+          error: 'Transaction type must be INCOME or EXPENSE',
+        })
+      ),
     amountCents: z
       .number({ error: 'Amount is required' })
       .int('Amount must be a whole number of cents')
@@ -159,22 +166,33 @@ export const recentTransactionsQuerySchema = z.object({
 });
 
 
-export const summaryQuerySchema = z.object({
+const summaryQueryShape = {
   startDate: z
     .string({ error: 'Start date is required' })
     .refine((v) => !isNaN(new Date(v).getTime()), 'Invalid start date'),
   endDate: z
     .string({ error: 'End date is required' })
     .refine((v) => !isNaN(new Date(v).getTime()), 'Invalid end date'),
-}).refine(
-  (data) => new Date(data.startDate) <= new Date(data.endDate),
-  { message: 'End date must be on or after start date', path: ['endDate'] }
-);
+};
 
+const dateRangeRefinement = (data) =>
+  new Date(data.startDate) <= new Date(data.endDate);
 
-export const categorySummaryQuerySchema = summaryQuerySchema.extend({
-  transactionType: z.enum(Object.values(TRANSACTION_TYPES)).optional(),
-});
+const dateRangeRefinementOptions = {
+  message: 'End date must be on or after start date',
+  path: ['endDate'],
+};
+
+export const summaryQuerySchema = z
+  .object(summaryQueryShape)
+  .refine(dateRangeRefinement, dateRangeRefinementOptions);
+
+export const categorySummaryQuerySchema = z
+  .object({
+    ...summaryQueryShape,
+    transactionType: z.enum(Object.values(TRANSACTION_TYPES)).optional(),
+  })
+  .refine(dateRangeRefinement, dateRangeRefinementOptions);
 
 
 export const dateRangeQuerySchema = z.object({
