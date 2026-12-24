@@ -15,20 +15,18 @@ export const createReportRequestSchema = z
       REPORT_TYPES.MONTHLY_SUMMARY,
       REPORT_TYPES.CASH_FLOW,
     ], {
-      required_error: 'Report type is required',
-      invalid_type_error: 'Report type must be CATEGORY_BREAKDOWN, MONTHLY_SUMMARY, or CASH_FLOW',
+      error: (issue) => issue.input === undefined ? 'Report type is required' : 'Report type must be CATEGORY_BREAKDOWN, MONTHLY_SUMMARY, or CASH_FLOW',
     }),
     exportFormat: z.enum([EXPORT_FORMATS.PDF, EXPORT_FORMATS.CSV], {
-      required_error: 'Export format is required',
-      invalid_type_error: 'Export format must be PDF or CSV',
+      error: (issue) => issue.input === undefined ? 'Export format is required' : 'Export format must be PDF or CSV',
     }),
     filters: z
       .object({
         startDate: z
-          .string({ required_error: 'Start date is required in filters' })
+          .string({ error: 'Start date is required in filters' })
           .refine((v) => !isNaN(new Date(v).getTime()), 'Invalid start date'),
         endDate: z
-          .string({ required_error: 'End date is required in filters' })
+          .string({ error: 'End date is required in filters' })
           .refine((v) => !isNaN(new Date(v).getTime()), 'Invalid end date'),
         transactionType: z.enum(Object.values(TRANSACTION_TYPES)).optional(),
       })
@@ -56,10 +54,10 @@ export const reportIdSchema = z.object({ id: objectIdField }).strict();
 
 export const reportRangeQuerySchema = z.object({
   startDate: z
-    .string({ required_error: 'Start date is required' })
+    .string({ error: 'Start date is required' })
     .refine((v) => !isNaN(new Date(v).getTime()), 'Invalid start date'),
   endDate: z
-    .string({ required_error: 'End date is required' })
+    .string({ error: 'End date is required' })
     .refine((v) => !isNaN(new Date(v).getTime()), 'Invalid end date'),
 }).refine(
   (data) => new Date(data.startDate) <= new Date(data.endDate),
