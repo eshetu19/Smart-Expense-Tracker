@@ -29,3 +29,5 @@ jobs:
         run: npm run check
       - name: Run unit tests
         run: npm test
+      - name: Temporary dependency audit
+        run: npm audit --json || true
