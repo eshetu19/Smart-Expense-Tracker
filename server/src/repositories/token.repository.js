@@ -39,10 +39,11 @@ const revokeRefreshTokenById = (id) =>
     { new: true }
   );
 
-const revokeAllRefreshTokensByUser = (userId) =>
+const revokeAllRefreshTokensByUser = (userId, options = {}) =>
   RefreshToken.updateMany(
     { user: userId, revokedAt: null },
-    { revokedAt: new Date() }
+    { $set: { revokedAt: new Date() } },
+    options
   );
 
 const deleteAllRefreshTokensByUser = (userId) =>
@@ -60,7 +61,7 @@ const markPasswordResetTokenUsed = (id) =>
     { new: true }
   );
 
-const consumePasswordResetTokenByHash = (tokenHash) =>
+const consumePasswordResetTokenByHash = (tokenHash, options = {}) =>
   PasswordResetToken.findOneAndUpdate(
     {
       tokenHash,
@@ -70,7 +71,7 @@ const consumePasswordResetTokenByHash = (tokenHash) =>
     {
       $set: { usedAt: new Date() },
     },
-    { new: true }
+    { new: true, ...options }
   );
 
 const deletePasswordResetTokensByUser = (userId) =>
@@ -89,7 +90,7 @@ const markEmailVerificationTokenUsed = (id) =>
     { new: true }
   );
 
-const consumeEmailVerificationTokenByHash = (tokenHash) =>
+const consumeEmailVerificationTokenByHash = (tokenHash, options = {}) =>
   EmailVerificationToken.findOneAndUpdate(
     {
       tokenHash,
@@ -99,7 +100,7 @@ const consumeEmailVerificationTokenByHash = (tokenHash) =>
     {
       $set: { usedAt: new Date() },
     },
-    { new: true }
+    { new: true, ...options }
   );
 
 const deleteEmailVerificationTokensByUser = (userId) =>

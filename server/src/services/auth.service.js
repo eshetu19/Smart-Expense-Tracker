@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import userRepository from '../repositories/user.repository.js';
 
 import tokenRepository from '../repositories/token.repository.js';
@@ -166,19 +167,46 @@ const forgotPassword = async (email) => {
 
 
 const resetPassword = async (rawResetToken, newPassword) => {
-    const tokenDoc = 
-    await tokenService.consumePasswordResetToken(rawResetToken)
+  const session = await mongoose.startSession();
 
-    const user = await userRepository.findById(tokenDoc.user);
-  if (!user) throw ApiError.badRequest('Invalid reset token');
-  if (!user.isActive) throw ApiError.forbidden('Account is deactivated');
+  try {
+    await session.withTransaction(async () => {
+      const tokenDoc = await tokenService.consumePasswordResetToken(
+        rawResetToken,
+        { session }
+      );
 
-   await userRepository.updatePassword(user._id, newPassword);
-   
-    await tokenRepository.revokeAllRefreshTokensByUser(user._id);
+      const user = await userRepository.findById(tokenDoc.user, { session });
 
-  return { message: 'Password reset. Please log in with your new password.' };
+      if (!user) {
+        throw ApiError.badRequest('Invalid reset token');
+      }
 
+      if (!user.isActive) {
+        throw ApiError.forbidden('Account is deactivated');
+      }
+
+      const updatedUser = await userRepository.updatePassword(
+        user._id,
+        newPassword,
+        { session }
+      );
+
+      if (!updatedUser) {
+        throw ApiError.badRequest('Invalid reset token');
+      }
+
+      await tokenRepository.revokeAllRefreshTokensByUser(user._id, {
+        session,
+      });
+    });
+
+    return {
+      message: 'Password reset. Please log in with your new password.',
+    };
+  } finally {
+    await session.endSession();
+  }
 };
 
 const sendEmailVerification = async (userId) => {
@@ -202,22 +230,47 @@ const sendEmailVerification = async (userId) => {
     
     };
 
-    const verifyEmail = async (rawVerificationToken) =>{
-        const tokenDoc = await tokenService.consumeEmailVerificationToken(rawVerificationToken)
+const verifyEmail = async (rawVerificationToken) => {
+  const session = await mongoose.startSession();
 
-        const user = await userRepository.findById(tokenDoc.user)
-        if(!user) throw ApiError.badRequest("Invalid Verification Token")
+  try {
+    let result;
 
-        if (user.isEmailVerified) {
-            return {message:'Email already verified'}
-        }
+    await session.withTransaction(async () => {
+      const tokenDoc = await tokenService.consumeEmailVerificationToken(
+        rawVerificationToken,
+        { session }
+      );
 
-        await userRepository.markEmailVerified(user._id)
-        return {message: ' Email Verified Successfully'}
+      const user = await userRepository.findById(tokenDoc.user, { session });
 
-    };
+      if (!user) {
+        throw ApiError.badRequest('Invalid Verification Token');
+      }
+
+      if (user.isEmailVerified) {
+        result = { message: 'Email already verified' };
+        return;
+      }
+
+      const updatedUser = await userRepository.markEmailVerified(user._id, {
+        session,
+      });
+
+      if (!updatedUser) {
+        throw ApiError.badRequest('Invalid Verification Token');
+      }
+
+      result = { message: 'Email Verified Successfully' };
+    });
+
+    return result;
+  } finally {
+    await session.endSession();
+  }
+};
  
-    const sanitizeUser =(user) =>{
+const sanitizeUser =(user) =>{
         const obj = user.toObject ? user.toObject() : { ...user };
         delete obj.password;
         return obj;

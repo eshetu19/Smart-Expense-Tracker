@@ -1,7 +1,14 @@
 import User from '../models/User.js'
 
-const findById=(id)=>User.findById(id)
+const findById = (id, options = {}) => {
+  const query = User.findById(id);
 
+  if (options.session) {
+    query.session(options.session);
+  }
+
+  return query;
+};
 const findByEmail=(email)=>
     User.findOne({email:email.toLowerCase().trim()})
 
@@ -54,18 +61,28 @@ const updateLastLogin = (id) =>
     { new: true, runValidators: true }
   );
 
-const markEmailVerified = (id) =>
+const markEmailVerified = (id, options = {}) =>
   User.findByIdAndUpdate(
     id,
     { isEmailVerified: true, emailVerifiedAt: new Date() },
-    { new: true, runValidators: true }
+    { new: true, runValidators: true, ...options }
   );
 
-const updatePassword = async (id, newPassword) => {
-  const user = await User.findById(id);
+const updatePassword = async (id, newPassword, options = {}) => {
+  const query = User.findById(id);
+
+  if (options.session) {
+    query.session(options.session);
+  }
+
+  const user = await query;
+
   if (!user) return null;
+
   user.password = newPassword;
-  await user.save();
+
+  await user.save(options.session ? { session: options.session } : {});
+
   return user;
 };
 

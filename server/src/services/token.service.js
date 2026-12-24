@@ -98,11 +98,12 @@ const createPasswordResetToken = async (userId) => {
   return { rawToken, expiresAt };
 };
 
-const consumePasswordResetToken = async (rawToken) => {
+const consumePasswordResetToken = async (rawToken, options = {}) => {
   const tokenHash = hashToken(rawToken);
 
   const token = await tokenRepository.consumePasswordResetTokenByHash(
-    tokenHash
+    tokenHash,
+    options
   );
 
   if (!token) {
@@ -111,7 +112,6 @@ const consumePasswordResetToken = async (rawToken) => {
 
   return token;
 };
-
 
 
 const createEmailVerificationToken = async (userId) => {
@@ -132,11 +132,12 @@ const createEmailVerificationToken = async (userId) => {
   return { rawToken, expiresAt };
 };
 
-const consumeEmailVerificationToken = async (rawToken) => {
+const consumeEmailVerificationToken = async (rawToken, options = {}) => {
   const tokenHash = hashToken(rawToken);
 
   const token = await tokenRepository.consumeEmailVerificationTokenByHash(
-    tokenHash
+    tokenHash,
+    options
   );
 
   if (!token) {
@@ -147,6 +148,7 @@ const consumeEmailVerificationToken = async (rawToken) => {
 
   return token;
 };
+
 export default {
   signAccessToken,
   verifyAccessToken,
