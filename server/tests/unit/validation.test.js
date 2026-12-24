@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import validate from '../../src/middlewares/validate.middleware.js';
-import { createTransactionSchema } from '../../src/validations/transaction.validation.js';
+import { createTransactionSchema, summaryQuerySchema, categorySummaryQuerySchema } from '../../src/validations/transaction.validation.js';
 import { changeGoalStatusSchema } from '../../src/validations/savingsGoal.validation.js';
 import { updateProfileSchema } from '../../src/validations/user.validation.js';
 
@@ -19,6 +19,36 @@ test('validation middleware formats Zod 4 issues for API errors', () => {
     receivedError.errors.some(
       (error) => error.field === 'transactionType' && error.message === 'Transaction type is required'
     )
+  );
+});
+
+test('summary query schemas preserve date-range validation and category filters', () => {
+  const validRange = {
+    startDate: '2026-01-01',
+    endDate: '2026-01-31',
+  };
+
+  assert.equal(summaryQuerySchema.safeParse(validRange).success, true);
+  assert.equal(
+    categorySummaryQuerySchema.safeParse({
+      ...validRange,
+      transactionType: 'EXPENSE',
+    }).success,
+    true
+  );
+
+  const invalidRange = {
+    startDate: '2026-02-01',
+    endDate: '2026-01-31',
+  };
+
+  assert.equal(summaryQuerySchema.safeParse(invalidRange).success, false);
+  assert.equal(
+    categorySummaryQuerySchema.safeParse({
+      ...invalidRange,
+      transactionType: 'INCOME',
+    }).success,
+    false
   );
 });
 
