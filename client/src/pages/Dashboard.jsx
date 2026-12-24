@@ -78,12 +78,13 @@ const getMonthKey = (year, month) => {
 const buildMonthlyChartData = (items, locale) => {
   if (!Array.isArray(items)) return [];
 
-  const monthlyTotals = new Map();
+  const currencyGroups = new Map();
 
   items.forEach((item) => {
     const year = Number(item?._id?.year);
     const month = Number(item?._id?.month);
     const type = item?._id?.type;
+    const currency = item?._id?.currency;
     const total = item?.total;
 
     if (
@@ -92,13 +93,21 @@ const buildMonthlyChartData = (items, locale) => {
       month < 1 ||
       month > 12 ||
       !["INCOME", "EXPENSE"].includes(type) ||
+      typeof currency !== "string" ||
+      !currency.trim() ||
       !Number.isSafeInteger(total) ||
       total < 0
     ) {
       return;
     }
 
+    if (!currencyGroups.has(currency)) {
+      currencyGroups.set(currency, new Map());
+    }
+
+    const monthlyTotals = currencyGroups.get(currency);
     const key = getMonthKey(year, month);
+
     const existing = monthlyTotals.get(key) || {
       incomeCents: 0,
       expenseCents: 0,
@@ -114,35 +123,44 @@ const buildMonthlyChartData = (items, locale) => {
   });
 
   const now = new Date();
-  const months = [];
+  const result = [];
 
-  for (let offset = 5; offset >= 0; offset -= 1) {
-    const date = new Date(
-      now.getFullYear(),
-      now.getMonth() - offset,
-      1
-    );
+  for (const [currency, monthlyTotals] of currencyGroups) {
+    const months = [];
 
-    const key = getMonthKey(
-      date.getFullYear(),
-      date.getMonth() + 1
-    );
+    for (let offset = 5; offset >= 0; offset -= 1) {
+      const date = new Date(
+        now.getFullYear(),
+        now.getMonth() - offset,
+        1
+      );
 
-    const totals = monthlyTotals.get(key) || {
-      incomeCents: 0,
-      expenseCents: 0,
-    };
+      const key = getMonthKey(
+        date.getFullYear(),
+        date.getMonth() + 1
+      );
 
-    months.push({
-      label: new Intl.DateTimeFormat(locale, {
-        month: "short",
-      }).format(date),
-      incomeCents: totals.incomeCents,
-      expenseCents: totals.expenseCents,
+      const totals = monthlyTotals.get(key) || {
+        incomeCents: 0,
+        expenseCents: 0,
+      };
+
+      months.push({
+        label: new Intl.DateTimeFormat(locale, {
+          month: "short",
+        }).format(date),
+        incomeCents: totals.incomeCents,
+        expenseCents: totals.expenseCents,
+      });
+    }
+
+    result.push({
+      currency,
+      data: months,
     });
   }
 
-  return months;
+  return result;
 };
 
 const mapRecentTransactions = (transactions, accountsById) => {
@@ -664,14 +682,36 @@ function Dashboard() {
           className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.65fr)_minmax(320px,1fr)]"
           aria-label="Income, expenses, and financial progress"
         >
-          <IncomeExpenseChart
-            data={dashboardState.chart.data || []}
-            currency={summaryCurrency}
-            locale={locale}
-            loading={dashboardState.chart.loading}
-            error={dashboardState.chart.error}
-            onRetry={retryDashboard}
-          />
+          <div className="min-w-0 space-y-6">
+  {dashboardState.chart.loading ||
+  dashboardState.chart.error ? (
+    <IncomeExpenseChart
+      data={[]}
+      currency="ETB"
+      locale={locale}
+      loading={dashboardState.chart.loading}
+      error={dashboardState.chart.error}
+      onRetry={retryDashboard}
+    />
+  ) : dashboardState.chart.data?.length > 0 ? (
+    dashboardState.chart.data.map((item) => (
+      <IncomeExpenseChart
+        key={item.currency}
+        data={item.data}
+        currency={item.currency}
+        locale={locale}
+        title={`${item.currency} Income vs Expenses`}
+        description={`Monthly income and expenses in ${item.currency}.`}
+      />
+    ))
+  ) : (
+    <IncomeExpenseChart
+      data={[]}
+      currency="ETB"
+      locale={locale}
+    />
+  )}
+</div>
 
           <div className="grid grid-cols-1 gap-6">
             <BudgetProgressWidget
