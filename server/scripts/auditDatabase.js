@@ -13,9 +13,10 @@ const summarizeIndex = (index) => ({
   expireAfterSeconds: index.expireAfterSeconds ?? null,
 });
 
-const countDuplicateGroups = async (collection, groupId) => {
+const countDuplicateGroups = async (collection, groupId, match = {}) => {
   const result = await collection
     .aggregate([
+      { $match: match },
       { $group: { _id: groupId, count: { $sum: 1 } } },
       { $match: { count: { $gt: 1 } } },
       { $count: 'groups' },
@@ -82,7 +83,7 @@ const run = async () => {
           $or: [{ currency: null }, { currency: '' }],
         }),
         invalidCurrency: await budgets.countDocuments({
-          currency: { $exists: true, $nin: [null, ''] , $not: /^[A-Z]{3}$/ },
+          currency: { $exists: true, $nin: [null, ''], $not: /^[A-Z]{3}$/ },
         }),
         missingOrInvalidAmountCents: await budgets.countDocuments({
           $or: [
@@ -99,7 +100,8 @@ const run = async () => {
             period: '$period',
             startDate: '$startDate',
             currency: '$currency',
-          }
+          },
+          { isActive: true }
         ),
         activeOverlapDocumentCount: 0,
       },
@@ -126,7 +128,8 @@ const run = async () => {
         }),
         duplicateUserReferenceGroups: await countDuplicateGroups(
           transactions,
-          { user: '$user', referenceNumber: '$referenceNumber' }
+          { user: '$user', referenceNumber: '$referenceNumber' },
+          { referenceNumber: { $type: 'string', $ne: '' } }
         ),
       },
       transactionTags: {
@@ -136,11 +139,13 @@ const run = async () => {
         ),
       },
       users: {
-        duplicatePhoneNumberGroups: await countDuplicateGroups(users, {
-          phoneNumber: '$phoneNumber',
-        }),
+        duplicatePhoneNumberGroups: await countDuplicateGroups(
+          users,
+          { phoneNumber: '$phoneNumber' },
+          { phoneNumber: { $type: 'string', $ne: '' } }
+        ),
         explicitNullPhoneNumberCount: await users.countDocuments({
-          phoneNumber: null,
+          phoneNumber: { $exists: true, $eq: null },
         }),
       },
       accounts: {
