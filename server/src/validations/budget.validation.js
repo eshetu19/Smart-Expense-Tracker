@@ -9,7 +9,7 @@ const objectIdField = z.string().regex(/^[a-f\d]{24}$/i, 'Invalid ID format');
 export const createBudgetSchema = z
   .object({
     name: z
-      .string({ required_error: 'Budget name is required' })
+      .string({ error: 'Budget name is required' })
       .min(1, 'Budget name cannot be empty')
       .max(100, 'Budget name is too long'),
 
@@ -21,18 +21,17 @@ export const createBudgetSchema = z
       .transform((value) => value.toUpperCase())
       .optional(),
     amountCents: z
-      .number({ required_error: 'Amount is required' })
+      .number({ error: 'Amount is required' })
       .int('Amount must be a whole number of cents')
       .positive('Amount must be greater than 0')
       .max(1_000_000_000, 'Amount is too large'),
 
     period: z.enum(Object.values(PERIODS), {
-      required_error: 'Budget period is required',
-      invalid_type_error: 'Invalid budget period',
+      error: (issue) => issue.input === undefined ? 'Budget period is required' : 'Invalid budget period',
     }),
 
     startDate: z
-      .string({ required_error: 'Start date is required' })
+      .string({ error: 'Start date is required' })
       .refine((v) => !isNaN(new Date(v).getTime()), 'Invalid start date'),
 
     endDate: z
