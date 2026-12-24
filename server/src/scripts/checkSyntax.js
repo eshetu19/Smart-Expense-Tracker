@@ -2,7 +2,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-const sourceRoot = path.resolve(process.cwd(), 'src');
+const sourceRoots = [
+  path.resolve(process.cwd(), 'src'),
+  path.resolve(process.cwd(), 'scripts'),
+];
 
 const collectJavaScriptFiles = async (directory) => {
   const entries = await fs.readdir(directory, { withFileTypes: true });
@@ -20,7 +23,16 @@ const collectJavaScriptFiles = async (directory) => {
   return files;
 };
 
-const files = await collectJavaScriptFiles(sourceRoot);
+const files = [];
+
+for (const root of sourceRoots) {
+  try {
+    files.push(...(await collectJavaScriptFiles(root)));
+  } catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+  }
+}
+
 let failed = 0;
 
 for (const file of files) {
