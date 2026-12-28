@@ -8,6 +8,8 @@ import {
   TrendingUp,
   TrendingDown,
   RefreshCw,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 
 import MainLayout from "../components/layout/MainLayout";
@@ -20,6 +22,7 @@ import IncomeExpenseChart from "../components/dashboards/IncomeExpenseChart";
 import SpendingInsight from "../components/dashboards/SpendingInsight";
 
 import dashboardApi from "../api/dashboard.api";
+import { useBalanceVisibility } from "../context/BalanceVisibilityContext";
 
 const createSectionState = () => ({
   data: null,
@@ -239,6 +242,7 @@ const getCurrentPeriodLabel = (locale) => {
 
 function Dashboard() {
   const navigate = useNavigate();
+  const { showBalances, toggleBalances } = useBalanceVisibility();
 
   const [dashboardState, setDashboardState] = useState(
     initialDashboardState
@@ -463,12 +467,14 @@ function Dashboard() {
       } else {
         updateSection("transactions", {
           loading: false,
-          error: "Recent transactions are unavailable because the dashboard summary could not be loaded.",
+          error:
+            "Recent transactions are unavailable because the dashboard summary could not be loaded.",
         });
 
         updateSection("spending", {
           loading: false,
-          error: "Spending insights are unavailable because the dashboard period could not be loaded.",
+          error:
+            "Spending insights are unavailable because the dashboard summary could not be loaded.",
         });
       }
     };
@@ -566,6 +572,25 @@ function Dashboard() {
             <Button
               variant="secondary"
               size="md"
+              onClick={toggleBalances}
+              aria-label={
+                showBalances
+                  ? "Hide financial balances"
+                  : "Show financial balances"
+              }
+              aria-pressed={!showBalances}
+            >
+              {showBalances ? (
+                <Eye size={16} aria-hidden="true" />
+              ) : (
+                <EyeOff size={16} aria-hidden="true" />
+              )}
+              {showBalances ? "Hide balances" : "Show balances"}
+            </Button>
+
+            <Button
+              variant="secondary"
+              size="md"
               onClick={retryDashboard}
             >
               <RefreshCw size={16} aria-hidden="true" />
@@ -618,6 +643,7 @@ function Dashboard() {
                             locale={locale}
                             icon={TrendingUp}
                             accent="income"
+                            showBalance={showBalances}
                           />
 
                           <StatCard
@@ -627,6 +653,7 @@ function Dashboard() {
                             locale={locale}
                             icon={TrendingDown}
                             accent="expense"
+                            showBalance={showBalances}
                           />
 
                           <StatCard
@@ -636,6 +663,7 @@ function Dashboard() {
                             locale={locale}
                             icon={Wallet}
                             accent="navy"
+                            showBalance={showBalances}
                           />
                         </div>
                       </section>
@@ -679,10 +707,10 @@ function Dashboard() {
         )}
 
         <section
-          className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.65fr)_minmax(320px,1fr)]"
+          className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.65fr)_minmax(320px,1fr)]"
           aria-label="Income, expenses, and financial progress"
         >
-          <div className="min-w-0 space-y-6">
+          <div className="min-w-0 flex flex-col gap-6">
             {dashboardState.chart.loading ||
             dashboardState.chart.error ? (
               <IncomeExpenseChart
@@ -692,6 +720,7 @@ function Dashboard() {
                 loading={dashboardState.chart.loading}
                 error={dashboardState.chart.error}
                 onRetry={retryDashboard}
+                className="xl:flex-1"
               />
             ) : dashboardState.chart.data?.length > 0 ? (
               dashboardState.chart.data.map((item) => (
@@ -702,6 +731,7 @@ function Dashboard() {
                   locale={locale}
                   title={`${item.currency} Income vs Expenses`}
                   description={`Monthly income and expenses in ${item.currency}.`}
+                  className="xl:flex-1"
                 />
               ))
             ) : (
@@ -709,6 +739,7 @@ function Dashboard() {
                 data={[]}
                 currency="ETB"
                 locale={locale}
+                className="xl:flex-1"
               />
             )}
           </div>

@@ -1,29 +1,22 @@
 
 import Sidebar from "./Sidebar";
 import Header from "./Header";
+import Navbar from "./Navbar";
 
 function MainLayout({ children, title, description }) {
   return (
-    <div className="min-h-screen bg-background">
-
-      {/* Desktop Sidebar */}
+    <div className="min-h-screen bg-canvas">
       <Sidebar />
 
-      {/* Main application area */}
-      <div className="min-h-screen md:ml-60">
+      <div className="min-h-screen md:ml-20 lg:ml-60">
+        <Header title={title} description={description} />
 
-        {/* Shared Header */}
-        <Header
-          title={title}
-          description={description}
-        />
-
-        {/* Page content */}
-        <main className="px-4 py-6 md:px-8 md:py-8">
+        <main className="px-4 pt-6 pb-24 md:px-8 md:py-8">
           {children}
         </main>
-
       </div>
+
+      <Navbar />
     </div>
   );
 }

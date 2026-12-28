@@ -5,6 +5,14 @@ const REPORTS_ENDPOINT = "/reports";
 
 const getResponseData = (response) => response.data.data;
 
+const buildQueryConfig = (params = {}, config = {}) => ({
+  ...config,
+  params: {
+    ...config.params,
+    ...params,
+  },
+});
+
 const getDashboardReport = async (config = {}) => {
   const response = await apiClient.get(
     `${REPORTS_ENDPOINT}/dashboard`,
@@ -14,37 +22,32 @@ const getDashboardReport = async (config = {}) => {
   return getResponseData(response);
 };
 
-const getIncomeExpenseReport = async (params, config = {}) => {
+const getIncomeExpenseReport = async (params = {}, config = {}) => {
   const response = await apiClient.get(
     `${REPORTS_ENDPOINT}/income-expense`,
-    {
-      ...config,
-      params,
-    }
+    buildQueryConfig(params, config)
   );
 
   return getResponseData(response);
 };
 
-const getCategoryBreakdown = async (params, config = {}) => {
+const getCategoryBreakdown = async (params = {}, config = {}) => {
   const response = await apiClient.get(
     `${REPORTS_ENDPOINT}/category-breakdown`,
-    {
-      ...config,
-      params,
-    }
+    buildQueryConfig(params, config)
   );
 
   return getResponseData(response);
 };
 
-const getAccountSummary = async (accountId, params, config = {}) => {
+const getAccountSummary = async (
+  accountId,
+  params = {},
+  config = {}
+) => {
   const response = await apiClient.get(
     `${REPORTS_ENDPOINT}/account-summary/${encodeURIComponent(accountId)}`,
-    {
-      ...config,
-      params,
-    }
+    buildQueryConfig(params, config)
   );
 
   return getResponseData(response);
@@ -53,22 +56,16 @@ const getAccountSummary = async (accountId, params, config = {}) => {
 const getMonthlySummary = async (params = {}, config = {}) => {
   const response = await apiClient.get(
     `${REPORTS_ENDPOINT}/monthly-summary`,
-    {
-      ...config,
-      params,
-    }
+    buildQueryConfig(params, config)
   );
 
   return getResponseData(response);
 };
 
-const getCashFlowReport = async (params, config = {}) => {
+const getCashFlowReport = async (params = {}, config = {}) => {
   const response = await apiClient.get(
     `${REPORTS_ENDPOINT}/cash-flow`,
-    {
-      ...config,
-      params,
-    }
+    buildQueryConfig(params, config)
   );
 
   return getResponseData(response);
@@ -95,10 +92,7 @@ const getSavingsProgress = async (config = {}) => {
 const getReports = async (params = {}, config = {}) => {
   const response = await apiClient.get(
     REPORTS_ENDPOINT,
-    {
-      ...config,
-      params,
-    }
+    buildQueryConfig(params, config)
   );
 
   return getResponseData(response);
@@ -123,6 +117,18 @@ const getReportById = async (reportId, config = {}) => {
   return getResponseData(response);
 };
 
+const downloadReport = async (reportId, config = {}) => {
+  const response = await apiClient.get(
+    `${REPORTS_ENDPOINT}/${encodeURIComponent(reportId)}/download`,
+    {
+      ...config,
+      responseType: "blob",
+    }
+  );
+
+  return response.data;
+};
+
 const deleteReport = async (reportId, config = {}) => {
   const response = await apiClient.delete(
     `${REPORTS_ENDPOINT}/${encodeURIComponent(reportId)}`,
@@ -144,6 +150,7 @@ const reportApi = {
   getReports,
   createReport,
   getReportById,
+  downloadReport,
   deleteReport,
 };
 

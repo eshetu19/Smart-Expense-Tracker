@@ -1,0 +1,195 @@
+
+import apiClient from "./axiosClient";
+
+const TRANSACTIONS_ENDPOINT = "/transactions";
+
+const getResponseData = (response) => response.data.data;
+
+const getTransactions = async (params = {}, config = {}) => {
+  const response = await apiClient.get(TRANSACTIONS_ENDPOINT, {
+    ...config,
+    params: {
+      ...config.params,
+      ...params,
+    },
+  });
+
+  return getResponseData(response);
+};
+
+const getTransactionById = async (transactionId, config = {}) => {
+  const response = await apiClient.get(
+    `${TRANSACTIONS_ENDPOINT}/${encodeURIComponent(transactionId)}`,
+    config
+  );
+
+  return getResponseData(response);
+};
+
+const createTransaction = async (transactionData, config = {}) => {
+  const response = await apiClient.post(
+    TRANSACTIONS_ENDPOINT,
+    transactionData,
+    config
+  );
+
+  return getResponseData(response);
+};
+
+const updateTransaction = async (
+  transactionId,
+  transactionData,
+  config = {}
+) => {
+  const response = await apiClient.patch(
+    `${TRANSACTIONS_ENDPOINT}/${encodeURIComponent(transactionId)}`,
+    transactionData,
+    config
+  );
+
+  return getResponseData(response);
+};
+
+const deleteTransaction = async (transactionId, config = {}) => {
+  const response = await apiClient.delete(
+    `${TRANSACTIONS_ENDPOINT}/${encodeURIComponent(transactionId)}`,
+    config
+  );
+
+  return getResponseData(response);
+};
+
+const getRecentTransactions = async (params = {}, config = {}) => {
+  const response = await apiClient.get(
+    `${TRANSACTIONS_ENDPOINT}/recent`,
+    {
+      ...config,
+      params: {
+        ...config.params,
+        ...params,
+      },
+    }
+  );
+
+  return getResponseData(response);
+};
+
+const getTransactionsByAccount = async (accountId, config = {}) => {
+  const response = await apiClient.get(
+    `${TRANSACTIONS_ENDPOINT}/by-account/${encodeURIComponent(accountId)}`,
+    config
+  );
+
+  return getResponseData(response);
+};
+
+const getTransactionsByCategory = async (
+  categoryId,
+  params = {},
+  config = {}
+) => {
+  const response = await apiClient.get(
+    `${TRANSACTIONS_ENDPOINT}/by-category/${encodeURIComponent(categoryId)}`,
+    {
+      ...config,
+      params: {
+        ...config.params,
+        ...params,
+      },
+    }
+  );
+
+  return getResponseData(response);
+};
+
+const getTransactionsByDateRange = async (params, config = {}) => {
+  const response = await apiClient.get(
+    `${TRANSACTIONS_ENDPOINT}/by-date-range`,
+    {
+      ...config,
+      params: {
+        ...config.params,
+        ...params,
+      },
+    }
+  );
+
+  return getResponseData(response);
+};
+
+const uploadAttachments = async (
+  transactionId,
+  files,
+  config = {}
+) => {
+  const formData = new FormData();
+
+  Array.from(files).forEach((file) => {
+    formData.append("attachments", file);
+  });
+
+  const response = await apiClient.post(
+    `${TRANSACTIONS_ENDPOINT}/${encodeURIComponent(transactionId)}/attachments`,
+    formData,
+    config
+  );
+
+  return getResponseData(response);
+};
+
+const getTransactionAttachments = async (
+  transactionId,
+  config = {}
+) => {
+  const response = await apiClient.get(
+    `${TRANSACTIONS_ENDPOINT}/${encodeURIComponent(transactionId)}/attachments`,
+    config
+  );
+
+  return getResponseData(response);
+};
+
+const downloadAttachment = async (
+  transactionId,
+  attachmentId,
+  config = {}
+) => {
+  return apiClient.get(
+    `${TRANSACTIONS_ENDPOINT}/${encodeURIComponent(transactionId)}/attachments/${encodeURIComponent(attachmentId)}/download`,
+    {
+      ...config,
+      responseType: "blob",
+    }
+  );
+};
+
+const deleteAttachment = async (
+  transactionId,
+  attachmentId,
+  config = {}
+) => {
+  const response = await apiClient.delete(
+    `${TRANSACTIONS_ENDPOINT}/${encodeURIComponent(transactionId)}/attachments/${encodeURIComponent(attachmentId)}`,
+    config
+  );
+
+  return getResponseData(response);
+};
+
+const transactionApi = {
+  getTransactions,
+  getTransactionById,
+  createTransaction,
+  updateTransaction,
+  deleteTransaction,
+  getRecentTransactions,
+  getTransactionsByAccount,
+  getTransactionsByCategory,
+  getTransactionsByDateRange,
+  uploadAttachments,
+  getTransactionAttachments,
+  downloadAttachment,
+  deleteAttachment,
+};
+
+export default transactionApi;
