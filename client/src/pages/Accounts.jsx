@@ -21,7 +21,7 @@ import AccountList from "../components/account/AccountList";
 
 import accountApi from "../api/account.api";
 import userApi from "../api/user.api";
-
+import { useBalanceVisibility } from "../context/BalanceVisibilityContext";
 function getErrorMessage(error) {
   return (
     error?.response?.data?.message ||
@@ -46,6 +46,7 @@ function formatCurrency(cents, currency) {
 }
 
 function Accounts() {
+  const { showBalances, toggleBalances } = useBalanceVisibility();
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -277,6 +278,19 @@ function Accounts() {
 
           <div className="flex flex-wrap items-center gap-2">
             <Button
+  variant="secondary"
+  onClick={toggleBalances}
+  aria-label={showBalances ? "Hide financial balances" : "Show financial balances"}
+  aria-pressed={!showBalances}
+>
+  {showBalances ? (
+    <Eye size={16} aria-hidden="true" />
+  ) : (
+    <EyeOff size={16} aria-hidden="true" />
+  )}
+  {showBalances ? "Hide balances" : "Show balances"}
+</Button>
+            <Button
               variant="secondary"
               onClick={refreshAccounts}
               disabled={loading}
@@ -354,7 +368,9 @@ function Accounts() {
                         key={currency}
                         className="break-words text-base font-semibold text-navy-900 tabular-nums"
                       >
-                        {formatCurrency(cents, currency)}
+                        {showBalances
+  ? formatCurrency(cents, currency)
+  : "••••••"}
                       </p>
                     ))}
                   </div>
@@ -400,6 +416,7 @@ function Accounts() {
           accounts={accounts}
           loading={loading}
           error={error}
+          showBalance={showBalances}
           onRetry={refreshAccounts}
           onAddAccount={openCreateForm}
           onEdit={openEditForm}

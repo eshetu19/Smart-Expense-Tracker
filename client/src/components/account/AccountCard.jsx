@@ -47,6 +47,7 @@ function formatBalance(cents, currency) {
 
 function AccountCard({
   account,
+  showBalance = true,
   onEdit,
   onToggleStatus,
   onDelete,
@@ -147,7 +148,7 @@ function AccountCard({
         </p>
 
         <p className="mt-1 break-words text-2xl font-semibold tracking-tight text-text-primary tabular-nums">
-          {balance}
+          {showBalance ? balance : "••••••"}
         </p>
       </div>
 

@@ -10,6 +10,7 @@ function AccountList({
   accounts = [],
   loading = false,
   error = "",
+  showBalance = true,
   onRetry,
   onAddAccount,
   onEdit,
@@ -79,6 +80,7 @@ function AccountList({
           <AccountCard
             key={account._id}
             account={account}
+            showBalance={showBalance}
             onEdit={onEdit}
             onToggleStatus={onToggleStatus}
             onDelete={onDelete}

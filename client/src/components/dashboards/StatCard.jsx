@@ -49,6 +49,7 @@ function StatCard({
   icon: Icon,
   accent = "navy",
   trend,
+  showBalance = true,
   className = "",
 }) {
   const formattedAmount = formatCurrency(amount, currency, locale);
@@ -71,7 +72,7 @@ function StatCard({
           </p>
 
           <p className="mt-3 break-words text-2xl font-bold tabular-nums tracking-tight text-navy-900 sm:text-3xl">
-            {formattedAmount}
+            {showBalance ? formattedAmount : "••••••"}
           </p>
         </div>
 
@@ -91,7 +92,7 @@ function StatCard({
             className={`inline-flex items-center gap-1 text-sm font-medium ${trendClass}`}
           >
             <TrendIcon size={16} aria-hidden="true" />
-            {trend.value}
+            {showBalance ? trend.value : "••••"}
           </span>
 
           <span className="text-xs text-text-secondary">
