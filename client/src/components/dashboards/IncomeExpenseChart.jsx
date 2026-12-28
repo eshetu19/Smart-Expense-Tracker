@@ -174,7 +174,7 @@ function IncomeExpenseChart({
   const chartCanRender = validData.length > 0 && hasValidCurrency;
 
   return (
-    <Card className={className}>
+    <Card className={`min-w-0 ${className} xl:flex xl:flex-col`}>
       <div>
         <h2 className="text-base font-semibold text-text-primary">
           {title}
@@ -184,13 +184,13 @@ function IncomeExpenseChart({
         </p>
       </div>
 
-      <div className="mt-6">
+      <div className="mt-6 xl:flex-1">
         {loading ? (
-          <div className="flex min-h-64 items-center justify-center">
+          <div className="flex min-h-64 items-center justify-center xl:h-full">
             <Loader size="md" label="Loading income and expense data..." />
           </div>
         ) : error ? (
-          <div className="rounded-lg border border-border-default p-5 text-center">
+          <div className="flex h-full flex-col items-center justify-center rounded-lg border border-border-default p-5 text-center">
             <p className="text-sm font-medium text-text-primary">
               Unable to load chart data
             </p>
@@ -216,6 +216,7 @@ function IncomeExpenseChart({
                 ? "The chart currency is invalid. Check the currency setting."
                 : "Income and expense data will appear here when available."
             }
+            className="xl:h-full"
           />
         ) : (
           <>

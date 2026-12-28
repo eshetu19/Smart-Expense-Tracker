@@ -468,7 +468,7 @@ function Dashboard() {
 
         updateSection("spending", {
           loading: false,
-          error: "Spending insights are unavailable because the dashboard period could not be loaded.",
+          error: "Spending insights are unavailable because the dashboard summary could not be loaded.",
         });
       }
     };
@@ -679,10 +679,10 @@ function Dashboard() {
         )}
 
         <section
-          className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1.65fr)_minmax(320px,1fr)]"
+          className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.65fr)_minmax(320px,1fr)]"
           aria-label="Income, expenses, and financial progress"
         >
-          <div className="min-w-0 space-y-6">
+          <div className="min-w-0 flex flex-col gap-6">
             {dashboardState.chart.loading ||
             dashboardState.chart.error ? (
               <IncomeExpenseChart
@@ -692,6 +692,7 @@ function Dashboard() {
                 loading={dashboardState.chart.loading}
                 error={dashboardState.chart.error}
                 onRetry={retryDashboard}
+                className="xl:flex-1"
               />
             ) : dashboardState.chart.data?.length > 0 ? (
               dashboardState.chart.data.map((item) => (
@@ -702,6 +703,7 @@ function Dashboard() {
                   locale={locale}
                   title={`${item.currency} Income vs Expenses`}
                   description={`Monthly income and expenses in ${item.currency}.`}
+                  className="xl:flex-1"
                 />
               ))
             ) : (
@@ -709,6 +711,7 @@ function Dashboard() {
                 data={[]}
                 currency="ETB"
                 locale={locale}
+                className="xl:flex-1"
               />
             )}
           </div>
