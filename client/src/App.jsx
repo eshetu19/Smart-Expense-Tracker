@@ -11,6 +11,7 @@ import VerifyEmail from "./pages/auth/VerifyEmail";
 import Dashboard from "./pages/Dashboard";
 import Transactions from "./pages/Transactions";
 import Accounts from "./pages/Accounts";
+import Budgets from "./pages/Budgets";
 
 function App() {
   return (
@@ -56,6 +57,14 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route
+  path="/budgets"
+  element={
+    <ProtectedRoute>
+      <Budgets />
+    </ProtectedRoute>
+  }
+/>
 
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
