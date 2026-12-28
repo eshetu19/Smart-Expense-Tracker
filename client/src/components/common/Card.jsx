@@ -6,7 +6,7 @@ function Card({
   return (
     <div
       className={`
-        rounded-xl
+        rounded-lg
         border border-border-default
         bg-surface
         ${padding}
