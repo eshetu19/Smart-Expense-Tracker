@@ -8,6 +8,7 @@ import ResetPassword from "./pages/auth/ResetPassword";
 import VerifyEmail from "./pages/auth/VerifyEmail";
 import Dashboard from "./pages/Dashboard";
 import Transactions from "./pages/Transactions";
+import Accounts from "./pages/Accounts";
 
 function App() {
   return (
@@ -43,6 +44,14 @@ function App() {
             </ProtectedRoute>
           }
         />
+        <Route
+  path="/accounts"
+  element={
+    <ProtectedRoute>
+      <Accounts />
+    </ProtectedRoute>
+  }
+/>
 
         <Route path="*" element={<Navigate to="/login" replace />} />
       </Routes>

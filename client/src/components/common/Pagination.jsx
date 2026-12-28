@@ -181,24 +181,34 @@ function Pagination({
             </span>
           ) : (
             <button
-              key={page}
-              type="button"
-              aria-label={`Go to page ${page}`}
-              aria-current={
-                page === safeCurrentPage ? "page" : undefined
-              }
-              onClick={() => handlePageChange(page)}
-              className={`
-                ${buttonBase}
-                ${
-                  page === safeCurrentPage
-                    ? "border-navy-900 bg-navy-900 text-white hover:bg-navy-800"
-                    : ""
-                }
-              `}
-            >
-              {page}
-            </button>
+  key={page}
+  type="button"
+  aria-label={`Go to page ${page}`}
+  aria-current={
+    page === safeCurrentPage ? "page" : undefined
+  }
+  onClick={() => handlePageChange(page)}
+  style={
+    page === safeCurrentPage
+      ? {
+          backgroundColor: "#142D4E",
+          color: "#FFFFFF",
+          borderColor: "#142D4E",
+        }
+      : undefined
+  }
+  className={`
+    ${buttonBase}
+    font-semibold
+    ${
+      page === safeCurrentPage
+        ? "shadow-sm"
+        : ""
+    }
+  `}
+>
+  {page}
+</button>
           )
         )}
 

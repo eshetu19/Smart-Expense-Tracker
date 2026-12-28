@@ -515,9 +515,9 @@ function TransactionForm({
             Close
           </Button>
 
-          <Button onClick={() => onSuccess?.(savedTransaction)}>
-            Done
-          </Button>
+         <Button onClick={() => onCancel?.()}>
+           Done
+         </Button>
         </div>
       </div>
     );
