@@ -1,10 +1,10 @@
 
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { RotateCcw } from "lucide-react";
 import authApi from "../../api/auth.api";
 import Input from "../../components/common/Input";
 import Button from "../../components/common/Button";
-import logo from "../../assets/images/logooperch.jpg";
 
 function ForgotPassword() {
   const [email, setEmail] = useState("");
@@ -38,48 +38,53 @@ function ForgotPassword() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-8 sm:px-6 sm:py-12">
-      <section className="w-full max-w-md rounded-xl border border-border-default bg-surface p-5 shadow-sm sm:p-8">
-        <Link to="/login" className="mb-8 flex items-center gap-3">
-          <img
-            src={logo}
-            alt="Smart Expense Tracker"
-            className="h-10 w-10 rounded-xl object-cover sm:h-11 sm:w-11"
-          />
-          <span className="text-sm font-semibold text-navy-900 sm:text-base">
-            Smart Expense Tracker
-          </span>
-        </Link>
+    <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10 sm:px-6">
+      <div className="w-full max-w-[440px]">
+        <header className="mb-6 text-center sm:mb-7">
+          <div
+            className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-navy-900 text-white"
+            aria-hidden="true"
+          >
+            <RotateCcw size={24} strokeWidth={2.2} />
+          </div>
 
-        <div className="mb-7">
-          <h1 className="text-2xl font-semibold tracking-tight text-text-primary sm:text-3xl">
+          <h1 className="text-2xl font-semibold leading-8 tracking-tight text-text-primary">
             Forgot your password?
           </h1>
 
-          <p className="mt-2 text-sm leading-6 text-text-secondary">
-            Enter the email address associated with your account. If an
-            account exists, we'll send you a link to reset your password.
+          <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-text-secondary">
+            Enter your email address to receive a reset link.
           </p>
-        </div>
+        </header>
 
-        {successMessage ? (
-          <div
-            role="status"
-            className="space-y-5 rounded-default border border-border-default bg-canvas p-4"
-          >
-            <p className="text-sm leading-6 text-text-primary">
-              {successMessage}
-            </p>
-
-            <Link
-              to="/login"
-              className="inline-flex text-sm font-semibold text-navy-900 hover:underline"
+        <section className="rounded-xl border border-border-default bg-surface p-5 sm:p-6">
+          {successMessage && (
+            <div
+              role="status"
+              className="mb-5 rounded-default border border-income/25 bg-income-subtle px-3 py-3 text-xs leading-5 text-income-dark"
             >
-              Back to sign in
-            </Link>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="space-y-5">
+              <div className="flex items-start gap-2">
+                <span
+                  className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border border-income"
+                  aria-hidden="true"
+                >
+                  ✓
+                </span>
+                <p>{successMessage}</p>
+              </div>
+            </div>
+          )}
+
+          {errorMessage && (
+            <div
+              role="alert"
+              className="mb-5 rounded-default border border-expense/30 bg-expense-subtle px-3 py-3 text-sm text-expense"
+            >
+              {errorMessage}
+            </div>
+          )}
+
+          <form onSubmit={handleSubmit} className="space-y-4">
             <Input
               label="Email address"
               name="email"
@@ -88,44 +93,36 @@ function ForgotPassword() {
               onChange={(event) => {
                 setEmail(event.target.value);
                 setErrorMessage("");
+                setSuccessMessage("");
               }}
               placeholder="Enter your email address"
               autoComplete="email"
               required
               disabled={isSubmitting}
+              className="h-12"
             />
-
-            {errorMessage && (
-              <div
-                role="alert"
-                className="rounded-default border border-expense/30 bg-expense-subtle px-4 py-3 text-sm text-expense"
-              >
-                {errorMessage}
-              </div>
-            )}
 
             <Button
               type="submit"
               size="lg"
               loading={isSubmitting}
               disabled={!email.trim() || isSubmitting}
-              className="min-h-12 w-full"
+              className="min-h-12 w-full text-sm"
             >
               Send reset link
             </Button>
           </form>
-        )}
 
-        <p className="mt-8 text-center text-sm text-text-secondary">
-          Remember your password?{" "}
-          <Link
-            to="/login"
-            className="font-semibold text-navy-900 hover:underline"
-          >
-            Sign in
-          </Link>
-        </p>
-      </section>
+          <div className="mt-5 border-t border-border-subtle pt-4">
+            <Link
+              to="/login"
+              className="block text-center text-sm font-semibold text-navy-900 transition-colors hover:text-navy-700 focus-visible:outline-none focus-visible:underline"
+            >
+              Back to sign in
+            </Link>
+          </div>
+        </section>
+      </div>
     </main>
   );
 }
