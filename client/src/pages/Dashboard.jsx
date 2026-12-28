@@ -181,7 +181,7 @@ const mapRecentTransactions = (transactions, accountsById) => {
   });
 };
 
-const mapBudgets = (items, currency) => {
+const mapBudgets = (items) => {
   if (!Array.isArray(items)) return [];
 
   return items.map((item) => ({
@@ -193,7 +193,7 @@ const mapBudgets = (items, currency) => {
     category: item.category,
     spentCents: item.spentCents,
     limitCents: item.amountCents,
-    currency,
+    currency: item.currency,
     periodLabel:
       item.startDate && item.endDate
         ? `${item.startDate} – ${item.endDate}`
@@ -374,7 +374,7 @@ function Dashboard() {
         const budgetItems = budgetsResult.value?.items || [];
 
         updateSection("budgets", {
-          data: mapBudgets(budgetItems, dashboardCurrency),
+          data: mapBudgets(budgetItems),
           loading: false,
           error: null,
         });
@@ -683,35 +683,35 @@ function Dashboard() {
           aria-label="Income, expenses, and financial progress"
         >
           <div className="min-w-0 space-y-6">
-  {dashboardState.chart.loading ||
-  dashboardState.chart.error ? (
-    <IncomeExpenseChart
-      data={[]}
-      currency="ETB"
-      locale={locale}
-      loading={dashboardState.chart.loading}
-      error={dashboardState.chart.error}
-      onRetry={retryDashboard}
-    />
-  ) : dashboardState.chart.data?.length > 0 ? (
-    dashboardState.chart.data.map((item) => (
-      <IncomeExpenseChart
-        key={item.currency}
-        data={item.data}
-        currency={item.currency}
-        locale={locale}
-        title={`${item.currency} Income vs Expenses`}
-        description={`Monthly income and expenses in ${item.currency}.`}
-      />
-    ))
-  ) : (
-    <IncomeExpenseChart
-      data={[]}
-      currency="ETB"
-      locale={locale}
-    />
-  )}
-</div>
+            {dashboardState.chart.loading ||
+            dashboardState.chart.error ? (
+              <IncomeExpenseChart
+                data={[]}
+                currency="ETB"
+                locale={locale}
+                loading={dashboardState.chart.loading}
+                error={dashboardState.chart.error}
+                onRetry={retryDashboard}
+              />
+            ) : dashboardState.chart.data?.length > 0 ? (
+              dashboardState.chart.data.map((item) => (
+                <IncomeExpenseChart
+                  key={item.currency}
+                  data={item.data}
+                  currency={item.currency}
+                  locale={locale}
+                  title={`${item.currency} Income vs Expenses`}
+                  description={`Monthly income and expenses in ${item.currency}.`}
+                />
+              ))
+            ) : (
+              <IncomeExpenseChart
+                data={[]}
+                currency="ETB"
+                locale={locale}
+              />
+            )}
+          </div>
 
           <div className="grid grid-cols-1 gap-6">
             <BudgetProgressWidget

@@ -14,18 +14,17 @@ function Dropdown({
 
   const dropdownRef = useRef(null);
   const triggerRef = useRef(null);
-  const menuRef = useRef(null);
   const itemRefs = useRef([]);
   const focusLastItemRef = useRef(false);
 
   const menuId = useId();
 
-  const enabledItems = items.filter((item) => !item.disabled);
-
   useEffect(() => {
     if (!isOpen) return;
 
-    const menuItems = itemRefs.current.filter(Boolean);
+    const menuItems = itemRefs.current.filter(
+      (element) => element && !element.disabled
+    );
 
     if (focusLastItemRef.current) {
       menuItems[menuItems.length - 1]?.focus();
@@ -76,10 +75,13 @@ function Dropdown({
   }
 
   function handleMenuKeyDown(event) {
-    const currentIndex = itemRefs.current.indexOf(document.activeElement);
-    const menuItems = itemRefs.current.filter(Boolean);
+    const menuItems = itemRefs.current.filter(
+      (element) => element && !element.disabled
+    );
 
     if (!menuItems.length) return;
+
+    const currentIndex = menuItems.indexOf(document.activeElement);
 
     if (event.key === "Escape") {
       event.preventDefault();
@@ -165,7 +167,6 @@ function Dropdown({
 
       {isOpen && (
         <div
-          ref={menuRef}
           id={menuId}
           role="menu"
           aria-label={`${triggerLabel} options`}

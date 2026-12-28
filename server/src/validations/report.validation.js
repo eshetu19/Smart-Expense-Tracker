@@ -52,22 +52,33 @@ export const listReportsQuerySchema = z.object({
 export const reportIdSchema = z.object({ id: objectIdField }).strict();
 
 
-export const reportRangeQuerySchema = z.object({
+const reportRangeQueryShape = {
   startDate: z
     .string({ error: 'Start date is required' })
     .refine((v) => !isNaN(new Date(v).getTime()), 'Invalid start date'),
   endDate: z
     .string({ error: 'End date is required' })
     .refine((v) => !isNaN(new Date(v).getTime()), 'Invalid end date'),
-}).refine(
-  (data) => new Date(data.startDate) <= new Date(data.endDate),
-  { message: 'End date must be on or after start date', path: ['endDate'] }
-);
+};
 
+const reportDateRangeRefinement = (data) =>
+  new Date(data.startDate) <= new Date(data.endDate);
 
-export const categoryBreakdownQuerySchema = reportRangeQuerySchema.extend({
-  transactionType: z.enum(Object.values(TRANSACTION_TYPES)).optional(),
-});
+const reportDateRangeRefinementOptions = {
+  message: 'End date must be on or after start date',
+  path: ['endDate'],
+};
+
+export const reportRangeQuerySchema = z
+  .object(reportRangeQueryShape)
+  .refine(reportDateRangeRefinement, reportDateRangeRefinementOptions);
+
+export const categoryBreakdownQuerySchema = z
+  .object({
+    ...reportRangeQueryShape,
+    transactionType: z.enum(Object.values(TRANSACTION_TYPES)).optional(),
+  })
+  .refine(reportDateRangeRefinement, reportDateRangeRefinementOptions);
 
 
 export const monthlySummaryQuerySchema = z.object({

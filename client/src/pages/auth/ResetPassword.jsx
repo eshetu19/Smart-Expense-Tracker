@@ -1,11 +1,10 @@
 
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, KeyRound } from "lucide-react";
 import authApi from "../../api/auth.api";
 import Input from "../../components/common/Input";
 import Button from "../../components/common/Button";
-import logo from "../../assets/images/logooperch.jpg";
 
 function ResetPassword() {
   const [searchParams] = useSearchParams();
@@ -59,63 +58,56 @@ function ResetPassword() {
   };
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-8 sm:px-6 sm:py-12">
-      <section className="w-full max-w-md rounded-xl border border-border-default bg-surface p-5 shadow-sm sm:p-8">
-        <Link to="/login" className="mb-8 flex items-center gap-3">
-          <img
-            src={logo}
-            alt="Smart Expense Tracker"
-            className="h-10 w-10 rounded-xl object-cover sm:h-11 sm:w-11"
-          />
-          <span className="text-sm font-semibold text-navy-900 sm:text-base">
-            Smart Expense Tracker
-          </span>
-        </Link>
-
-        {isSuccessful ? (
-          <div className="space-y-5">
-            <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-text-primary sm:text-3xl">
-                Password updated
-              </h1>
-
-              <p className="mt-2 text-sm leading-6 text-text-secondary">
-                Your password has been changed successfully. You can now
-                sign in using your new password.
-              </p>
-            </div>
-
-            <Link
-              to="/login"
-              className="inline-flex min-h-12 w-full items-center justify-center rounded-default bg-navy-900 px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-navy-800 sm:text-base"
-            >
-              Continue to sign in
-            </Link>
+    <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10 sm:px-6">
+      <div className="w-full max-w-[440px]">
+        <header className="mb-6 text-center sm:mb-7">
+          <div
+            className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-navy-900 text-white"
+            aria-hidden="true"
+          >
+            <KeyRound size={24} strokeWidth={2.2} />
           </div>
-        ) : (
-          <>
-            <div className="mb-7">
-              <h1 className="text-2xl font-semibold tracking-tight text-text-primary sm:text-3xl">
-                Create a new password
-              </h1>
 
-              <p className="mt-2 text-sm leading-6 text-text-secondary">
-                Choose a new password for your account. Use between 8 and
-                100 characters.
-              </p>
-            </div>
+          <h1 className="text-2xl font-semibold leading-8 tracking-tight text-text-primary">
+            {isSuccessful ? "Password updated" : "Set a new password"}
+          </h1>
 
-            {!token && (
+          <p className="mx-auto mt-1 max-w-sm text-sm leading-6 text-text-secondary">
+            {isSuccessful
+              ? "Your password has been changed successfully. You can now sign in."
+              : "Choose an 8–100 character password for your account."}
+          </p>
+        </header>
+
+        <section className="rounded-xl border border-border-default bg-surface p-5 sm:p-6">
+          {isSuccessful ? (
+            <div className="space-y-4">
               <div
-                role="alert"
-                className="mb-5 rounded-default border border-expense/30 bg-expense-subtle px-4 py-3 text-sm text-expense"
+                role="status"
+                className="rounded-default border border-income/25 bg-income-subtle px-4 py-3 text-sm leading-6 text-income-dark"
               >
-                This password reset link is missing its token. Please
-                request a new reset link.
+                Your password has been updated successfully.
               </div>
-            )}
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+              <Link
+                to="/login"
+                className="flex min-h-12 w-full items-center justify-center rounded-default bg-navy-900 px-5 py-3 text-sm font-medium text-white transition-colors hover:bg-navy-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-900 focus-visible:ring-offset-2"
+              >
+                Continue to sign in
+              </Link>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              {!token && (
+                <div
+                  role="alert"
+                  className="rounded-default border border-expense/30 bg-expense-subtle px-3 py-3 text-sm leading-5 text-expense"
+                >
+                  This password reset link is missing its token. Please
+                  request a new reset link.
+                </div>
+              )}
+
               <div className="relative">
                 <Input
                   label="New password"
@@ -126,11 +118,11 @@ function ResetPassword() {
                     setNewPassword(event.target.value);
                     setErrorMessage("");
                   }}
-                  placeholder="Enter your new password"
+                  placeholder="8–100 characters"
                   autoComplete="new-password"
                   required
                   disabled={isSubmitting || !token}
-                  className="pr-11"
+                  className="h-12 pr-12"
                 />
 
                 <button
@@ -138,16 +130,24 @@ function ResetPassword() {
                   onClick={() => setShowPassword((current) => !current)}
                   aria-label={showPassword ? "Hide password" : "Show password"}
                   aria-pressed={showPassword}
-                  disabled={isSubmitting}
-                  className="absolute right-3 top-[38px] rounded p-1 text-text-secondary hover:text-navy-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-900"
+                  disabled={isSubmitting || !token}
+                  className="absolute right-2 top-[34px] flex h-9 w-9 items-center justify-center rounded-md text-text-secondary transition-colors hover:text-navy-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-900 disabled:cursor-not-allowed"
                 >
-                  {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                  {showPassword ? (
+                    <EyeOff size={18} aria-hidden="true" />
+                  ) : (
+                    <Eye size={18} aria-hidden="true" />
+                  )}
                 </button>
               </div>
 
+              <p className="-mt-2 text-xs leading-5 text-text-secondary">
+                Must be 8–100 characters long.
+              </p>
+
               <div className="relative">
                 <Input
-                  label="Confirm new password"
+                  label="Confirm password"
                   name="confirmPassword"
                   type={showConfirmPassword ? "text" : "password"}
                   value={confirmPassword}
@@ -155,11 +155,11 @@ function ResetPassword() {
                     setConfirmPassword(event.target.value);
                     setErrorMessage("");
                   }}
-                  placeholder="Confirm your new password"
+                  placeholder="Re-enter password"
                   autoComplete="new-password"
                   required
                   disabled={isSubmitting || !token}
-                  className="pr-11"
+                  className="h-12 pr-12"
                 />
 
                 <button
@@ -173,13 +173,13 @@ function ResetPassword() {
                       : "Show confirm password"
                   }
                   aria-pressed={showConfirmPassword}
-                  disabled={isSubmitting}
-                  className="absolute right-3 top-[38px] rounded p-1 text-text-secondary hover:text-navy-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-900"
+                  disabled={isSubmitting || !token}
+                  className="absolute right-2 top-[34px] flex h-9 w-9 items-center justify-center rounded-md text-text-secondary transition-colors hover:text-navy-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-900 disabled:cursor-not-allowed"
                 >
                   {showConfirmPassword ? (
-                    <EyeOff size={18} />
+                    <EyeOff size={18} aria-hidden="true" />
                   ) : (
-                    <Eye size={18} />
+                    <Eye size={18} aria-hidden="true" />
                   )}
                 </button>
               </div>
@@ -187,7 +187,7 @@ function ResetPassword() {
               {errorMessage && (
                 <div
                   role="alert"
-                  className="rounded-default border border-expense/30 bg-expense-subtle px-4 py-3 text-sm text-expense"
+                  className="rounded-default border border-expense/30 bg-expense-subtle px-3 py-3 text-sm leading-5 text-expense"
                 >
                   {errorMessage}
                 </div>
@@ -203,23 +203,23 @@ function ResetPassword() {
                   !confirmPassword ||
                   isSubmitting
                 }
-                className="min-h-12 w-full"
+                className="min-h-12 w-full text-sm"
               >
                 Reset password
               </Button>
             </form>
-          </>
-        )}
+          )}
 
-        <p className="mt-8 text-center text-sm text-text-secondary">
-          <Link
-            to="/login"
-            className="font-semibold text-navy-900 hover:underline"
-          >
-            Back to sign in
-          </Link>
-        </p>
-      </section>
+          <div className="mt-5 border-t border-border-subtle pt-4">
+            <Link
+              to="/login"
+              className="block text-center text-sm font-semibold text-navy-900 transition-colors hover:text-navy-700 focus-visible:outline-none focus-visible:underline"
+            >
+              Back to sign in
+            </Link>
+          </div>
+        </section>
+      </div>
     </main>
   );
 }

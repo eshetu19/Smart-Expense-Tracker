@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Eye, EyeOff, Wallet } from "lucide-react";
+import { Eye, EyeOff } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import Input from "../components/common/Input";
 import Button from "../components/common/Button";
@@ -135,12 +135,12 @@ function Register() {
 
       const result = await register(payload);
 
-    navigate("/verify-email", {
-     replace: true,
-   state: {
-     registrationMessage: result.message,
-    },
-});
+      navigate("/verify-email", {
+        replace: true,
+        state: {
+          registrationMessage: result.message,
+        },
+      });
     } catch (error) {
       const responseData = error.response?.data;
 
@@ -155,61 +155,25 @@ function Register() {
   };
 
   return (
-    <main className="min-h-screen bg-canvas lg:grid lg:grid-cols-[0.9fr_1.1fr]">
-      <section className="hidden min-h-screen flex-col justify-between bg-navy-900 p-12 text-white lg:flex xl:p-16">
-        <Link to="/" className="inline-flex w-fit items-center gap-3">
+    <main className="flex min-h-screen items-center justify-center bg-canvas px-4 py-10 sm:px-6">
+      <div className="w-full max-w-[480px]">
+        <header className="mb-6 text-center">
           <img
             src={logo}
-            alt="Smart Expense Tracker"
-            className="h-11 w-11 rounded-lg object-cover"
+            alt=""
+            className="mx-auto mb-3 h-10 w-10 rounded-lg object-cover"
           />
-          <span className="text-lg font-semibold tracking-wide">
-            Smart Expense Tracker
-          </span>
-        </Link>
 
-        <div className="max-w-lg">
-          <div className="mb-7 flex h-16 w-16 items-center justify-center rounded-2xl bg-white/10">
-            <Wallet size={32} strokeWidth={1.7} />
-          </div>
-
-          <h1 className="text-4xl font-semibold leading-tight xl:text-5xl">
-            Take control of your money, one step at a time.
+          <h1 className="text-2xl font-semibold leading-8 tracking-tight text-text-primary">
+            Create your account
           </h1>
 
-          <p className="mt-6 max-w-md text-base leading-7 text-white/70">
-            Create your account and start understanding your spending,
-            managing your budget, and working toward your financial goals.
+          <p className="mt-1 text-sm leading-6 text-text-secondary">
+            Start organizing your accounts, budgets, and savings goals.
           </p>
-        </div>
+        </header>
 
-        <p className="text-sm text-white/50">
-          Make every financial decision count.
-        </p>
-      </section>
-
-      <section className="flex min-h-screen items-center justify-center px-4 py-8 sm:px-8 lg:px-12">
-        <div className="w-full max-w-xl">
-          <div className="mb-8 flex items-center gap-3 lg:hidden">
-            <img
-              src={logo}
-              alt="Smart Expense Tracker"
-              className="h-10 w-10 rounded-lg object-cover"
-            />
-            <span className="font-semibold text-navy-900">
-              Smart Expense Tracker
-            </span>
-          </div>
-
-          <div className="mb-7">
-            <h2 className="text-2xl font-semibold text-text-primary sm:text-3xl">
-              Create your account
-            </h2>
-            <p className="mt-2 text-sm leading-6 text-text-secondary">
-              Get started by creating your personal expense tracker account.
-            </p>
-          </div>
-
+        <section className="rounded-xl border border-border-default bg-surface p-5 sm:p-6">
           {serverError && (
             <div
               role="alert"
@@ -231,6 +195,7 @@ function Register() {
                 required
                 autoComplete="given-name"
                 disabled={isSubmitting}
+                className="h-11"
               />
 
               <Input
@@ -243,6 +208,7 @@ function Register() {
                 required
                 autoComplete="family-name"
                 disabled={isSubmitting}
+                className="h-11"
               />
             </div>
 
@@ -253,10 +219,11 @@ function Register() {
               onChange={updateField}
               placeholder="Choose a username"
               error={errors.username}
-              hint="3–50 characters. Letters, numbers, and underscores only."
+              hint="3–50 characters using letters, numbers, or underscores."
               required
               autoComplete="username"
               disabled={isSubmitting}
+              className="h-11"
             />
 
             <Input
@@ -265,24 +232,12 @@ function Register() {
               type="email"
               value={form.email}
               onChange={updateField}
-              placeholder="you@example.com"
+              placeholder="Enter your email address"
               error={errors.email}
               required
               autoComplete="email"
               disabled={isSubmitting}
-            />
-
-            <Input
-              label="Phone number"
-              name="phoneNumber"
-              type="tel"
-              value={form.phoneNumber}
-              onChange={updateField}
-              placeholder="+251 ..."
-              error={errors.phoneNumber}
-              hint="Optional"
-              autoComplete="tel"
-              disabled={isSubmitting}
+              className="h-11"
             />
 
             <div className="relative">
@@ -292,12 +247,12 @@ function Register() {
                 type={showPassword ? "text" : "password"}
                 value={form.password}
                 onChange={updateField}
-                placeholder="Create a password"
+                placeholder="Create a strong password"
                 error={errors.password}
+                hint="Must be 8–100 characters long."
                 required
                 autoComplete="new-password"
-                className="pr-11"
-                wrapperClassName="relative"
+                className="h-11 pr-12"
                 disabled={isSubmitting}
               />
 
@@ -305,10 +260,15 @@ function Register() {
                 type="button"
                 onClick={() => setShowPassword((current) => !current)}
                 aria-label={showPassword ? "Hide password" : "Show password"}
-                className="absolute right-3 top-[37px] rounded p-1 text-text-secondary hover:text-navy-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-900"
+                aria-pressed={showPassword}
                 disabled={isSubmitting}
+                className="absolute right-2 top-[34px] flex h-9 w-9 items-center justify-center rounded-md text-text-secondary hover:text-navy-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-900 disabled:cursor-not-allowed"
               >
-                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+                {showPassword ? (
+                  <EyeOff size={18} aria-hidden="true" />
+                ) : (
+                  <Eye size={18} aria-hidden="true" />
+                )}
               </button>
             </div>
 
@@ -323,8 +283,7 @@ function Register() {
                 error={errors.confirmPassword}
                 required
                 autoComplete="new-password"
-                className="pr-11"
-                wrapperClassName="relative"
+                className="h-11 pr-12"
                 disabled={isSubmitting}
               />
 
@@ -338,39 +297,56 @@ function Register() {
                     ? "Hide confirm password"
                     : "Show confirm password"
                 }
-                className="absolute right-3 top-[37px] rounded p-1 text-text-secondary hover:text-navy-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-900"
+                aria-pressed={showConfirmPassword}
                 disabled={isSubmitting}
+                className="absolute right-2 top-[34px] flex h-9 w-9 items-center justify-center rounded-md text-text-secondary hover:text-navy-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-900 disabled:cursor-not-allowed"
               >
                 {showConfirmPassword ? (
-                  <EyeOff size={18} />
+                  <EyeOff size={18} aria-hidden="true" />
                 ) : (
-                  <Eye size={18} />
+                  <Eye size={18} aria-hidden="true" />
                 )}
               </button>
             </div>
+
+            <Input
+              label="Phone number"
+              name="phoneNumber"
+              type="tel"
+              value={form.phoneNumber}
+              onChange={updateField}
+              placeholder="+251"
+              error={errors.phoneNumber}
+              hint="Optional"
+              autoComplete="tel"
+              disabled={isSubmitting}
+              className="h-11"
+            />
 
             <Button
               type="submit"
               size="lg"
               loading={isSubmitting}
               disabled={isSubmitting}
-              className="mt-2 w-full"
+              className="mt-2 min-h-12 w-full text-sm"
             >
               Create account
             </Button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-text-secondary">
-            Already have an account?{" "}
-            <Link
-              to="/login"
-              className="font-semibold text-navy-900 hover:underline"
-            >
-              Sign in
-            </Link>
-          </p>
-        </div>
-      </section>
+          <div className="mt-5 border-t border-border-subtle pt-4">
+            <p className="text-center text-sm text-text-secondary">
+              Already have an account?{" "}
+              <Link
+                to="/login"
+                className="font-semibold text-navy-900 transition-colors hover:text-navy-700 focus-visible:outline-none focus-visible:underline"
+              >
+                Sign in
+              </Link>
+            </p>
+          </div>
+        </section>
+      </div>
     </main>
   );
 }
