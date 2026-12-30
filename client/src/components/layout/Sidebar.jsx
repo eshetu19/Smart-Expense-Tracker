@@ -11,6 +11,7 @@ import {
   FileText,
   Settings,
   LogOut,
+  Bell,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import logo from "../../assets/images/logooperch.jpg";
@@ -18,13 +19,14 @@ import logo from "../../assets/images/logooperch.jpg";
 const navigationItems = [
   { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
   { label: "Transactions", path: "/transactions", icon: Receipt },
+  { label: "Notifications", path: "/notifications", icon: Bell },
   { label: "Analytics", path: "/reports", icon: ChartPie },
   { label: "Budgets", path: "/budgets", icon: Wallet },
   { label: "Savings Goals", path: "/savings-goals", icon: Goal },
   { label: "Recurring", path: "/recurring-transactions", icon: Calendar },
   { label: "Accounts", path: "/accounts", icon: Wallet },
   { label: "Categories", path: "/categories", icon: Tags },
-  
+  { label: "Tags", path: "/tags", icon: Tags },
 ];
 
 function Sidebar() {

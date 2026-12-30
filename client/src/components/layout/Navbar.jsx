@@ -11,7 +11,7 @@ import {
   Goal,
   CalendarDays,
   Tags,
-  
+  Bell,
   Settings,
   X,
 } from "lucide-react";
@@ -36,7 +36,8 @@ const moreLinks = [
   { label: "Recurring", path: "/recurring-transactions", icon: CalendarDays },
   { label: "Accounts", path: "/accounts", icon: Wallet },
   { label: "Categories", path: "/categories", icon: Tags },
- 
+  { label: "Notifications", path: "/notifications", icon: Bell },
+   { label: "Tags", path: "/tags", icon: Tags },
   { label: "Settings", path: "/settings", icon: Settings },
 ];
 
