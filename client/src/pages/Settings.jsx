@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from "react";
 import {
   Bell,
@@ -99,6 +100,41 @@ function getErrorMessage(error) {
   );
 }
 
+function normalizeSettings(savedSettings = {}) {
+  return {
+    ...DEFAULT_SETTINGS,
+    ...savedSettings,
+    defaultAccountId:
+      typeof savedSettings.defaultAccountId === "object"
+        ? savedSettings.defaultAccountId?._id || ""
+        : savedSettings.defaultAccountId || "",
+  };
+}
+
+function buildSettingsPayload(settings) {
+  return {
+    preferredCurrency: settings.preferredCurrency,
+    language: settings.language,
+    timezone: settings.timezone,
+    dateFormat: settings.dateFormat,
+    timeFormat: settings.timeFormat,
+    theme: settings.theme,
+    defaultAccountId: settings.defaultAccountId || null,
+    defaultTransactionType: settings.defaultTransactionType,
+    defaultExportFormat: settings.defaultExportFormat,
+    firstDayOfWeek: settings.firstDayOfWeek,
+    defaultBudgetAlertPercentage: Number(
+      settings.defaultBudgetAlertPercentage
+    ),
+    notificationEnabled: settings.notificationEnabled,
+    emailNotifications: settings.emailNotifications,
+    pushNotifications: settings.pushNotifications,
+    quietHoursEnabled: settings.quietHoursEnabled,
+    quietHoursStart: settings.quietHoursStart,
+    quietHoursEnd: settings.quietHoursEnd,
+  };
+}
+
 function SectionHeading({ icon: Icon, title, description }) {
   return (
     <div className="mb-5 flex items-start gap-3">
@@ -173,14 +209,7 @@ function Settings() {
         ? accountsResponse.accounts
         : [];
 
-      setSettings({
-        ...DEFAULT_SETTINGS,
-        ...savedSettings,
-        defaultAccountId:
-          typeof savedSettings.defaultAccountId === "object"
-            ? savedSettings.defaultAccountId?._id || ""
-            : savedSettings.defaultAccountId || "",
-      });
+      setSettings(normalizeSettings(savedSettings));
 
       setAccounts(
         accountItems.filter((account) => account.isActive !== false)
@@ -231,24 +260,14 @@ function Settings() {
     setSuccess("");
 
     try {
-      const payload = {
-        ...settings,
-        defaultAccountId: settings.defaultAccountId || null,
-        defaultBudgetAlertPercentage: Number(
-          settings.defaultBudgetAlertPercentage
-        ),
-      };
+      const payload = buildSettingsPayload(settings);
 
       const response = await userApi.updateSettings(payload);
       const savedSettings = response?.settings || response || {};
 
       setSettings((current) => ({
         ...current,
-        ...savedSettings,
-        defaultAccountId:
-          typeof savedSettings.defaultAccountId === "object"
-            ? savedSettings.defaultAccountId?._id || ""
-            : savedSettings.defaultAccountId || "",
+        ...normalizeSettings(savedSettings),
       }));
 
       setSuccess("Your settings have been saved successfully.");
@@ -276,14 +295,7 @@ function Settings() {
       const response = await userApi.resetSettings();
       const savedSettings = response?.settings || response || {};
 
-      setSettings({
-        ...DEFAULT_SETTINGS,
-        ...savedSettings,
-        defaultAccountId:
-          typeof savedSettings.defaultAccountId === "object"
-            ? savedSettings.defaultAccountId?._id || ""
-            : savedSettings.defaultAccountId || "",
-      });
+      setSettings(normalizeSettings(savedSettings));
 
       setSuccess("Settings have been reset to their defaults.");
     } catch (requestError) {

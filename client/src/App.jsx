@@ -23,7 +23,7 @@ import Categories from "./pages/Categories";
 import Tags from "./pages/Tags";
 import Notifications from "./pages/Notifications";
 import Settings from "./pages/Settings";
-
+import Profile from "./pages/Profile";
 function App() {
   return (
     <AuthProvider>
@@ -143,6 +143,15 @@ function App() {
   element={
     <ProtectedRoute>
       <Settings />
+    </ProtectedRoute>
+  }
+/>
+
+<Route
+  path="/profile"
+  element={
+    <ProtectedRoute>
+      <Profile />
     </ProtectedRoute>
   }
 />
