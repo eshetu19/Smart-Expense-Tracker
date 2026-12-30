@@ -24,6 +24,7 @@ import Tags from "./pages/Tags";
 import Notifications from "./pages/Notifications";
 import Settings from "./pages/Settings";
 import Profile from "./pages/Profile";
+import NotFound from "./pages/NotFound";
 function App() {
   return (
     <AuthProvider>
@@ -156,9 +157,9 @@ function App() {
   }
 />
 
-
-            <Route path="*" element={<Navigate to="/login" replace />} />
-          </Routes>
+              <Route path="*" element={<NotFound />} />
+            
+               </Routes>
         </NotificationProvider>
       </BalanceVisibilityProvider>
     </AuthProvider>
