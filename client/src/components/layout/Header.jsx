@@ -1,4 +1,3 @@
-
 import { useNavigate } from "react-router-dom";
 import { Bell, ChevronDown } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
@@ -11,6 +10,20 @@ function getInitials(name) {
   }
 
   return parts[0]?.slice(0, 2).toUpperCase() || "U";
+}
+
+function resolveProfileImageUrl(imagePath) {
+  if (!imagePath) return "";
+
+  const apiBaseUrl = (
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api/v1"
+  ).replace(/\/+$/, "");
+
+  try {
+    return new URL(imagePath, apiBaseUrl).toString();
+  } catch {
+    return "";
+  }
 }
 
 function Header({
@@ -35,6 +48,8 @@ function Header({
 
   const resolvedInitials =
     userInitials || getInitials(resolvedUserName);
+
+  const profileImageUrl = resolveProfileImageUrl(user?.profileImage);
 
   function handleNotificationsClick() {
     if (onNotificationsClick) {
@@ -164,12 +179,14 @@ function Header({
         >
           <div
             className="
+              relative
               flex
               h-9
               w-9
               shrink-0
               items-center
               justify-center
+              overflow-hidden
               rounded-full
               bg-navy-900
               text-xs
@@ -178,6 +195,17 @@ function Header({
             "
           >
             {resolvedInitials}
+
+            {profileImageUrl && (
+              <img
+                src={profileImageUrl}
+                alt=""
+                className="absolute inset-0 h-full w-full rounded-full object-cover"
+                onError={(event) => {
+                  event.currentTarget.style.display = "none";
+                }}
+              />
+            )}
           </div>
 
           <span className="hidden max-w-36 truncate text-sm font-medium text-text-primary lg:block">

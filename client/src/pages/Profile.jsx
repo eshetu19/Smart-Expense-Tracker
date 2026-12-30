@@ -1,11 +1,9 @@
-
 import { useEffect, useState } from "react";
 import {
   Camera,
   KeyRound,
   Save,
   UserRound,
-  RefreshCw,
 } from "lucide-react";
 
 import MainLayout from "../components/layout/MainLayout";
@@ -29,6 +27,20 @@ function getInitials(firstName, lastName) {
   const last = lastName?.trim()?.[0] || "";
 
   return `${first}${last}`.toUpperCase() || "U";
+}
+
+function resolveProfileImageUrl(imagePath) {
+  if (!imagePath) return "";
+
+  const apiBaseUrl = (
+    import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api/v1"
+  ).replace(/\/+$/, "");
+
+  try {
+    return new URL(imagePath, apiBaseUrl).toString();
+  } catch {
+    return "";
+  }
 }
 
 function Profile() {
@@ -199,7 +211,8 @@ function Profile() {
 
   const firstName = profile.firstName || "User";
   const lastName = profile.lastName || "";
-  const avatar = previewUrl || user?.profileImage;
+  const avatar =
+    previewUrl || resolveProfileImageUrl(user?.profileImage);
 
   return (
     <MainLayout
@@ -224,6 +237,9 @@ function Profile() {
                   src={avatar}
                   alt="Profile"
                   className="h-full w-full object-cover"
+                  onError={(event) => {
+                    event.currentTarget.style.display = "none";
+                  }}
                 />
               ) : (
                 getInitials(profile.firstName, profile.lastName)

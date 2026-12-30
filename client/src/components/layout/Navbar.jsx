@@ -14,7 +14,9 @@ import {
   Bell,
   Settings,
   X,
+  LogOut,
 } from "lucide-react";
+import { useAuth } from "../../context/AuthContext";
 
 const primaryLinks = [
   {
@@ -37,7 +39,7 @@ const moreLinks = [
   { label: "Accounts", path: "/accounts", icon: Wallet },
   { label: "Categories", path: "/categories", icon: Tags },
   { label: "Notifications", path: "/notifications", icon: Bell },
-   { label: "Tags", path: "/tags", icon: Tags },
+  { label: "Tags", path: "/tags", icon: Tags },
   { label: "Settings", path: "/settings", icon: Settings },
 ];
 
@@ -45,6 +47,7 @@ function Navbar() {
   const [isMoreOpen, setIsMoreOpen] = useState(false);
   const location = useLocation();
   const navigate = useNavigate();
+  const { logout } = useAuth();
 
   const isMoreActive = moreLinks.some(
     (link) =>
@@ -62,6 +65,16 @@ function Navbar() {
     navigate("/transactions", {
       state: { openCreateTransaction: true },
     });
+  }
+
+  async function handleLogout() {
+    setIsMoreOpen(false);
+
+    try {
+      await logout();
+    } finally {
+      navigate("/login", { replace: true });
+    }
   }
 
   return (
@@ -154,6 +167,27 @@ function Navbar() {
                   <span>{label}</span>
                 </NavLink>
               ))}
+
+              <button
+                type="button"
+                onClick={handleLogout}
+                className="
+                  flex
+                  min-h-12
+                  items-center
+                  gap-2
+                  rounded-default
+                  px-3
+                  text-sm
+                  font-medium
+                  text-expense-dark
+                  transition-colors
+                  hover:bg-expense-subtle
+                "
+              >
+                <LogOut size={18} aria-hidden="true" />
+                <span>Logout</span>
+              </button>
             </div>
           </div>
         </>
