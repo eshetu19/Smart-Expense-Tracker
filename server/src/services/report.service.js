@@ -473,16 +473,28 @@ const getById = async (reportId, userId) => {
   return serializeReportMetadata(report);
 };
 
+
 const getDownloadFile = async (reportId, userId) => {
   const report = await reportExportRepository.findByIdAndUser(reportId, userId);
+
   if (!report) throw ApiError.notFound('Report not found');
+
   if (report.status !== 'COMPLETED' || !report.storageKey) {
     throw ApiError.conflict('Report is not ready for download');
   }
 
+  const file = await fileService.getFile(report.storageKey);
+
+  const mimeType =
+    report.exportFormat === EXPORT_FORMATS.CSV
+      ? 'text/csv'
+      : 'application/pdf';
+
   return {
-    filePath: fileService.getAbsolutePath(report.storageKey),
+    stream: file.stream,
     fileName: report.fileName,
+    mimeType: file.contentType || mimeType,
+    size: file.size,
   };
 };
 

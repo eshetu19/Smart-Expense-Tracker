@@ -107,6 +107,15 @@ const config = {
     ),
   },
 
+
+  storage: {
+    provider: optional('FILE_STORAGE_PROVIDER', 'local'),
+    publicStoreId: optional('BLOB_PUBLIC_STORE_ID', ''),
+    privateStoreId: optional('BLOB_PRIVATE_STORE_ID', ''),
+    publicToken: optional('BLOB_PUBLIC_READ_WRITE_TOKEN', ''),
+    privateToken: optional('BLOB_PRIVATE_READ_WRITE_TOKEN', ''),
+  },
+
   logging: {
     level: optional('LOG_LEVEL', isProduction ? 'info' : 'debug'),
   },

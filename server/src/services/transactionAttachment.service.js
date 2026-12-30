@@ -6,12 +6,12 @@ import logger from '../utils/logger.js';
 import ApiError from '../utils/ApiError.js';
 import { LIMITS } from '../config/constants.js';
 
-
 const saveMany = async (transactionId, userId, files) => {
   const transaction = await transactionRepository.findByIdAndUser(
     transactionId,
     userId
   );
+
   if (!transaction) throw ApiError.notFound('Transaction not found');
 
   if (!Array.isArray(files) || files.length === 0) {
@@ -35,7 +35,9 @@ const saveMany = async (transactionId, userId, files) => {
       const meta = await fileService.saveFile(file, {
         folder: 'transactionAttachments',
       });
+
       savedFilePaths.push(meta.filePath);
+
       const attachment = await transactionAttachmentRepository.create({
         transaction: transactionId,
         originalFileName: meta.originalFileName,
@@ -44,40 +46,49 @@ const saveMany = async (transactionId, userId, files) => {
         mimeType: meta.mimeType,
         fileSize: meta.fileSize,
       });
+
       saved.push(attachment);
     }
   } catch (err) {
-    
     for (const filePath of savedFilePaths) {
       try {
         await fileService.deleteFile(filePath);
       } catch (cleanupErr) {
-        logger.warn('Failed to clean up attachment file after partial failure', {
-          filePath,
-          error: cleanupErr.message,
-        });
+        logger.warn(
+          'Failed to clean up attachment file after partial failure',
+          {
+            filePath,
+            error: cleanupErr.message,
+          }
+        );
       }
     }
+
     for (const attachment of saved) {
       try {
         await transactionAttachmentRepository.deleteById(attachment._id);
       } catch (cleanupErr) {
-        logger.warn('Failed to clean up attachment record after partial failure', {
-          attachmentId: String(attachment._id),
-          error: cleanupErr.message,
-        });
+        logger.warn(
+          'Failed to clean up attachment record after partial failure',
+          {
+            attachmentId: String(attachment._id),
+            error: cleanupErr.message,
+          }
+        );
       }
     }
+
     throw err;
   }
 
   return saved;
 };
 
-
-
 const getDownloadFile = async (attachmentId, transactionId, userId) => {
-  const attachment = await transactionAttachmentRepository.findById(attachmentId);
+  const attachment = await transactionAttachmentRepository.findById(
+    attachmentId
+  );
+
   if (
     !attachment ||
     String(attachment.transaction) !== String(transactionId)
@@ -89,11 +100,16 @@ const getDownloadFile = async (attachmentId, transactionId, userId) => {
     transactionId,
     userId
   );
+
   if (!transaction) throw ApiError.notFound('Attachment not found');
 
+  const file = await fileService.getFile(attachment.filePath);
+
   return {
-    filePath: fileService.getAbsolutePath(attachment.filePath),
+    stream: file.stream,
     fileName: attachment.originalFileName,
+    mimeType: file.contentType || attachment.mimeType,
+    size: file.size,
   };
 };
 
@@ -102,15 +118,19 @@ const listByTransaction = async (transactionId, userId) => {
     transactionId,
     userId
   );
+
   if (!transaction) throw ApiError.notFound('Transaction not found');
 
-  return await transactionAttachmentRepository.findByTransaction(transactionId);
+  return await transactionAttachmentRepository.findByTransaction(
+    transactionId
+  );
 };
 
-
-
 const remove = async (attachmentId, transactionId, userId) => {
-  const attachment = await transactionAttachmentRepository.findById(attachmentId);
+  const attachment = await transactionAttachmentRepository.findById(
+    attachmentId
+  );
+
   if (
     !attachment ||
     String(attachment.transaction) !== String(transactionId)
@@ -122,18 +142,15 @@ const remove = async (attachmentId, transactionId, userId) => {
     transactionId,
     userId
   );
+
   if (!transaction) throw ApiError.notFound('Attachment not found');
 
-  
   await fileService.deleteFile(attachment.filePath);
 
-  
   await transactionAttachmentRepository.deleteById(attachmentId);
 
   return { message: 'Attachment deleted' };
 };
-
-
 
 export default {
   saveMany,

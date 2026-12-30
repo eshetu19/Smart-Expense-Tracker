@@ -11,6 +11,7 @@ import routes from './routes/index.js';
 import rateLimiter from './middlewares/rateLimiter.middleware.js';
 import notFound from './middlewares/notFound.middleware.js';
 import errorHandler from './middlewares/error.middleware.js';
+import connectDB from './config/database.js';
 const app = express();
 
 
@@ -43,17 +44,29 @@ if (config.isDevelopment) {
 app.set('trust proxy', 1);
 
 
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
+
 app.use(`${config.app.apiPrefix}`, rateLimiter.globalLimiter);
 
 
-app.use(
-  `${config.app.apiPrefix}/static/profile-pictures`,
-  express.static(fileService.getProfilePicturesDir(), {
-    maxAge: '1d',
-    etag: true,
-    fallthrough: true,
-  })
-);
+if (config.storage.provider === 'local') {
+  app.use(
+    `${config.app.apiPrefix}/static/profile-pictures`,
+    express.static(fileService.getProfilePicturesDir(), {
+      maxAge: '1d',
+      etag: true,
+      fallthrough: true,
+    })
+  );
+}
 
 
 app.use(config.app.apiPrefix, routes);
