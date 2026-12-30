@@ -625,7 +625,14 @@ function Transactions() {
             error={error}
             locale="en-US"
             onPageChange={handlePageChange}
-            onView={setViewingTransaction}
+            
+            onView={(transaction) => {
+                   const transactionId = getId(transaction);
+
+                   if (transactionId) {
+                   navigate(`/transactions/${transactionId}`);
+                          }
+                        }}
             onEdit={openEditForm}
             onDelete={setDeletingTransaction}
             onAddTransaction={openCreateForm}

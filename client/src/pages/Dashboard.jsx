@@ -23,6 +23,7 @@ import SpendingInsight from "../components/dashboards/SpendingInsight";
 
 import dashboardApi from "../api/dashboard.api";
 import { useBalanceVisibility } from "../context/BalanceVisibilityContext";
+
 const createSectionState = () => ({
   data: null,
   loading: true,
@@ -242,6 +243,7 @@ const getCurrentPeriodLabel = (locale) => {
 function Dashboard() {
   const navigate = useNavigate();
   const { showBalances, toggleBalances } = useBalanceVisibility();
+
   const [dashboardState, setDashboardState] = useState(
     initialDashboardState
   );
@@ -465,12 +467,14 @@ function Dashboard() {
       } else {
         updateSection("transactions", {
           loading: false,
-          error: "Recent transactions are unavailable because the dashboard summary could not be loaded.",
+          error:
+            "Recent transactions are unavailable because the dashboard summary could not be loaded.",
         });
 
         updateSection("spending", {
           loading: false,
-          error: "Spending insights are unavailable because the dashboard summary could not be loaded.",
+          error:
+            "Spending insights are unavailable because the dashboard summary could not be loaded.",
         });
       }
     };
@@ -565,21 +569,25 @@ function Dashboard() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-
             <Button
-  variant="secondary"
-  size="md"
-  onClick={toggleBalances}
-  aria-label={showBalances ? "Hide financial balances" : "Show financial balances"}
-  aria-pressed={!showBalances}
->
-  {showBalances ? (
-    <Eye size={16} aria-hidden="true" />
-  ) : (
-    <EyeOff size={16} aria-hidden="true" />
-  )}
-  {showBalances ? "Hide balances" : "Show balances"}
-</Button>
+              variant="secondary"
+              size="md"
+              onClick={toggleBalances}
+              aria-label={
+                showBalances
+                  ? "Hide financial balances"
+                  : "Show financial balances"
+              }
+              aria-pressed={!showBalances}
+            >
+              {showBalances ? (
+                <Eye size={16} aria-hidden="true" />
+              ) : (
+                <EyeOff size={16} aria-hidden="true" />
+              )}
+              {showBalances ? "Hide balances" : "Show balances"}
+            </Button>
+
             <Button
               variant="secondary"
               size="md"
@@ -588,7 +596,7 @@ function Dashboard() {
               <RefreshCw size={16} aria-hidden="true" />
               Refresh
             </Button>
-            
+
             <Button
               variant="secondary"
               size="md"

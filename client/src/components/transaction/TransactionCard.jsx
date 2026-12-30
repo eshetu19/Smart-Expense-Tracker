@@ -1,3 +1,4 @@
+
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -8,6 +9,7 @@ import {
 } from "lucide-react";
 
 import Badge from "../common/Badge";
+import Button from "../common/Button";
 import Dropdown from "../common/Dropdown";
 
 const statusConfig = {
@@ -117,15 +119,6 @@ function TransactionCard({
 
   const actions = [];
 
-  if (onView) {
-    actions.push({
-      id: "view",
-      label: "View details",
-      icon: <Eye size={16} />,
-      onClick: () => onView(transaction),
-    });
-  }
-
   if (onEdit) {
     actions.push({
       id: "edit",
@@ -202,9 +195,24 @@ function TransactionCard({
         </span>
       </div>
 
-      <p className="mt-3 text-xs text-text-tertiary">
-        {formatDate(transaction.transactionDate, locale)}
-      </p>
+      <div className="mt-3 flex flex-col gap-3 border-t border-border-subtle pt-3 sm:flex-row sm:items-center sm:justify-between">
+        <p className="text-xs text-text-tertiary">
+          {formatDate(transaction.transactionDate, locale)}
+        </p>
+
+        {onView && (
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            className="w-full sm:w-auto"
+            onClick={() => onView(transaction)}
+          >
+            <Eye size={15} aria-hidden="true" />
+            View details
+          </Button>
+        )}
+      </div>
     </article>
   );
 }

@@ -370,7 +370,7 @@ function Accounts() {
                       >
                         {showBalances
   ? formatCurrency(cents, currency)
-  : "••••••"}
+  : "******"}
                       </p>
                     ))}
                   </div>

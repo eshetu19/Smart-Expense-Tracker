@@ -149,13 +149,27 @@ const create = async (userId, data) => {
 };
 
 
+
 const getById = async (transactionId, userId) => {
   const transaction = await transactionRepository.findByIdWithDetails(
     transactionId,
     userId
   );
-  if (!transaction) throw ApiError.notFound('Transaction not found');
-  return transaction;
+
+  if (!transaction) {
+    throw ApiError.notFound('Transaction not found');
+  }
+
+  const tagLinks = await transactionTagRepository.findByTransaction(
+    transactionId
+  );
+
+  return {
+    ...transaction.toObject(),
+    tags: tagLinks
+      .map((link) => link.tag)
+      .filter(Boolean),
+  };
 };
 
 
