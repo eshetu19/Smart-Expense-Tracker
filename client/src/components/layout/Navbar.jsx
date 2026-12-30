@@ -32,8 +32,8 @@ const primaryLinks = [
 
 const moreLinks = [
   { label: "Budgets", path: "/budgets", icon: Wallet },
-  { label: "Savings Goals", path: "/goals", icon: Goal },
-  { label: "Recurring", path: "/recurring", icon: CalendarDays },
+  { label: "Savings Goals", path: "/savings-goals", icon: Goal },
+  { label: "Recurring", path: "/recurring-transactions", icon: CalendarDays },
   { label: "Accounts", path: "/accounts", icon: Wallet },
   { label: "Categories", path: "/category", icon: Tags },
   { label: "Reports", path: "/reports", icon: FileText },
