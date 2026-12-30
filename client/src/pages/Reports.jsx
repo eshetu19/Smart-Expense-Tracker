@@ -409,7 +409,7 @@ function Reports() {
 
   return (
     <MainLayout
-      title="Reports"
+      title="Analytics"
       description="Analyze your financial performance and export reports."
     >
       <div className="mx-auto w-full max-w-[1440px] space-y-6">

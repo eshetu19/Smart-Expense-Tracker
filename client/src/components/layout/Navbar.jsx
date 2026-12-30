@@ -11,7 +11,7 @@ import {
   Goal,
   CalendarDays,
   Tags,
-  FileText,
+  
   Settings,
   X,
 } from "lucide-react";
@@ -35,8 +35,8 @@ const moreLinks = [
   { label: "Savings Goals", path: "/savings-goals", icon: Goal },
   { label: "Recurring", path: "/recurring-transactions", icon: CalendarDays },
   { label: "Accounts", path: "/accounts", icon: Wallet },
-  { label: "Categories", path: "/category", icon: Tags },
-  { label: "Reports", path: "/reports", icon: FileText },
+  { label: "Categories", path: "/categories", icon: Tags },
+ 
   { label: "Settings", path: "/settings", icon: Settings },
 ];
 
@@ -235,7 +235,7 @@ function Navbar() {
         </button>
 
         <NavLink
-          to="/analytics"
+          to="/reports"
           className={({ isActive }) => `
             flex
             min-w-0

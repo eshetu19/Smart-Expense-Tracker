@@ -15,6 +15,7 @@ import Budgets from "./pages/Budgets";
 import SavingsGoals from "./pages/SavingsGoals";
 import RecurringTransactions from "./pages/RecurringTransactions";
 import Reports from "./pages/Reports";
+import Categories from "./pages/Categories";
 function App() {
   return (
     <AuthProvider>
@@ -88,6 +89,15 @@ function App() {
   element={
     <ProtectedRoute>
       <Reports />
+    </ProtectedRoute>
+  }
+/>
+
+<Route
+  path="/categories"
+  element={
+    <ProtectedRoute>
+      <Categories />
     </ProtectedRoute>
   }
 />
