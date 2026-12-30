@@ -18,13 +18,13 @@ import logo from "../../assets/images/logooperch.jpg";
 const navigationItems = [
   { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
   { label: "Transactions", path: "/transactions", icon: Receipt },
-  { label: "Analytics", path: "/analytics", icon: ChartPie },
+  { label: "Reports", path: "/reports", icon: ChartPie },
   { label: "Budgets", path: "/budgets", icon: Wallet },
   { label: "Savings Goals", path: "/savings-goals", icon: Goal },
   { label: "Recurring", path: "/recurring-transactions", icon: Calendar },
   { label: "Accounts", path: "/accounts", icon: Wallet },
   { label: "Categories & Tags", path: "/category", icon: Tags },
-  { label: "Reports", path: "/reports", icon: FileText },
+  
 ];
 
 function Sidebar() {

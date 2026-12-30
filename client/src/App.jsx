@@ -14,6 +14,7 @@ import Accounts from "./pages/Accounts";
 import Budgets from "./pages/Budgets";
 import SavingsGoals from "./pages/SavingsGoals";
 import RecurringTransactions from "./pages/RecurringTransactions";
+import Reports from "./pages/Reports";
 function App() {
   return (
     <AuthProvider>
@@ -82,6 +83,17 @@ function App() {
     </ProtectedRoute>
   }
 />
+          <Route
+  path="/reports"
+  element={
+    <ProtectedRoute>
+      <Reports />
+    </ProtectedRoute>
+  }
+/>
+          
+          
+          
           <Route path="*" element={<Navigate to="/login" replace />} />
         </Routes>
       </BalanceVisibilityProvider>
