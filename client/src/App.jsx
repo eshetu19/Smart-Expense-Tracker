@@ -22,6 +22,7 @@ import Reports from "./pages/Reports";
 import Categories from "./pages/Categories";
 import Tags from "./pages/Tags";
 import Notifications from "./pages/Notifications";
+import Settings from "./pages/Settings";
 
 function App() {
   return (
@@ -135,6 +136,17 @@ function App() {
                 </ProtectedRoute>
               }
             />
+
+
+<Route
+  path="/settings"
+  element={
+    <ProtectedRoute>
+      <Settings />
+    </ProtectedRoute>
+  }
+/>
+
 
             <Route path="*" element={<Navigate to="/login" replace />} />
           </Routes>
