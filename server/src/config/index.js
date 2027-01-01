@@ -156,6 +156,10 @@ if (isProductionDeployment) {
   }
 }
 
+if (!['local', 'blob'].includes(config.storage.provider)) {
+  throw new Error('FILE_STORAGE_PROVIDER must be either local or blob');
+}
+
 if (config.storage.provider === 'blob') {
   const missing = [
     ['BLOB_PUBLIC_STORE_ID', config.storage.publicStoreId],

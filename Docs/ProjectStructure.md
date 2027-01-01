@@ -187,13 +187,19 @@ smart-expense-tracker/
 │
 ├── frontend/
 │
+├── Docs/
+│ ├── ProjectStructure.md
+│ ├── DevWorkflow.md
+│ └── Deployment.md
+│
 ├── docs/
 │ ├── api.md
 │ └── database.md
 │
 ├── .github/
 │ └── workflows/
-│   └── backend-checks.yml
+│   ├── backend-checks.yml
+│   └── production-jobs.yml
 ├── vercel.json
 ├── .gitignore
 ├── LICENSE
