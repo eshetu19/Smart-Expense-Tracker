@@ -2,6 +2,8 @@
 
 ## Hosting layout
 
+Import the repository with its root directory set to the repository root (`./`). Do not set the Vercel project root to `client/` or `server/`; the root `vercel.json` defines both service roots and their routing.
+
 - Vercel Hobby hosts the Vite frontend and Express API using the root `vercel.json` Services configuration.
 - MongoDB Atlas stores application records.
 - Vercel Blob stores profile pictures in a public store and transaction attachments/report exports in a private store.
@@ -17,6 +19,8 @@ Use Node.js 22 or newer. The backend package declares Node.js 22 as its minimum 
 Set these for the Production environment. Set Preview too only if preview deployments should use production-like services.
 
 ### Application and database
+
+For MongoDB Atlas, use a dedicated database user with access only to the application database. Vercel Hobby deployments do not have a fixed outbound IP allowlist; if the Atlas cluster currently allows only your development machine's IP, add the Atlas access-list entry required for Vercel connectivity (commonly `0.0.0.0/0`) and protect it with a strong unique database password. Never commit the connection string.
 
 - `NODE_ENV=production`
 - `CLIENT_URL=https://YOUR-VERCEL-DOMAIN`
