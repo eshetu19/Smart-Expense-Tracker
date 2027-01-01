@@ -1,9 +1,15 @@
 import axios from "axios";
 
-export const API_BASE_URL = (
+const configuredApiBaseUrl =
   import.meta.env.VITE_API_BASE_URL ||
-  (import.meta.env.PROD ? "/api/v1" : "http://localhost:5000/api/v1")
-).replace(/\/+$/, "");
+  (import.meta.env.PROD ? "/api/v1" : "http://localhost:5000/api/v1");
+
+let normalizedApiBaseUrl = configuredApiBaseUrl;
+while (normalizedApiBaseUrl.endsWith("/")) {
+  normalizedApiBaseUrl = normalizedApiBaseUrl.slice(0, -1);
+}
+
+export const API_BASE_URL = normalizedApiBaseUrl;
 
 const REQUEST_TIMEOUT = 15000;
 
@@ -48,7 +54,7 @@ export const refreshAccessToken = async () => {
 
   refreshPromise = axios
     .post(
-      \`\${API_BASE_URL}/auth/refresh\`,
+      API_BASE_URL + "/auth/refresh",
       {},
       {
         timeout: REQUEST_TIMEOUT,
@@ -84,15 +90,25 @@ export const refreshAccessToken = async () => {
 };
 
 const isAuthenticationRequest = (url = "") => {
-  return /\/auth\/(login|register|refresh|logout|logout-all|forgot-password|reset-password|verify-email|resend-verification-email)(?:\?|$)/.test(
-    url
-  );
+  const authenticationRoutes = [
+    "/auth/login",
+    "/auth/register",
+    "/auth/refresh",
+    "/auth/logout",
+    "/auth/logout-all",
+    "/auth/forgot-password",
+    "/auth/reset-password",
+    "/auth/verify-email",
+    "/auth/resend-verification-email",
+  ];
+
+  return authenticationRoutes.some((route) => url.includes(route));
 };
 
 apiClient.interceptors.request.use(
   (config) => {
     if (accessToken) {
-      config.headers.Authorization = \`Bearer \${accessToken}\`;
+      config.headers.Authorization = "Bearer " + accessToken;
     } else {
       delete config.headers.Authorization;
     }
@@ -122,7 +138,7 @@ apiClient.interceptors.response.use(
       const newAccessToken = await refreshAccessToken();
 
       originalRequest.headers = originalRequest.headers || {};
-      originalRequest.headers.Authorization = \`Bearer \${newAccessToken}\`;
+      originalRequest.headers.Authorization = "Bearer " + newAccessToken;
 
       return apiClient(originalRequest);
     } catch (refreshError) {

@@ -33,10 +33,13 @@ function getInitials(firstName, lastName) {
 function resolveProfileImageUrl(imagePath) {
   if (!imagePath) return "";
 
-  const configuredBase = (
+  let configuredBase =
     import.meta.env.VITE_API_BASE_URL ||
-    (import.meta.env.PROD ? "/api/v1" : "http://localhost:5000/api/v1")
-  ).replace(/\/+$/, "");
+    (import.meta.env.PROD ? "/api/v1" : "http://localhost:5000/api/v1");
+
+  while (configuredBase.endsWith("/")) {
+    configuredBase = configuredBase.slice(0, -1);
+  }
 
   const apiBaseUrl = configuredBase.startsWith("/")
     ? `${window.location.origin}${configuredBase}`
