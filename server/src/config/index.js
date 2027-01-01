@@ -124,10 +124,30 @@ const config = {
 
 if (isProduction) {
   if (config.jwt.accessSecret.length < 32) {
-    throw new Error(' JWT_ACCESS_SECRET must be at least 32 chars in production');
+    throw new Error('JWT_ACCESS_SECRET must be at least 32 chars in production');
   }
   if (config.jwt.refreshSecret.length < 32) {
     throw new Error('JWT_REFRESH_SECRET must be at least 32 chars in production');
+  }
+  if (!config.cron.secret || config.cron.secret.length < 32) {
+    throw new Error('CRON_SECRET must be at least 32 characters in production');
+  }
+  if (
+    !config.mail.host ||
+    !config.mail.user ||
+    !config.mail.pass ||
+    !process.env.MAIL_FROM
+  ) {
+    throw new Error('SMTP_HOST, SMTP_USER, SMTP_PASS, and MAIL_FROM are required in production');
+  }
+  if (
+    !config.app.clientUrl.startsWith('https://') ||
+    config.app.clientUrl.includes('localhost')
+  ) {
+    throw new Error('CLIENT_URL must be the production HTTPS application URL');
+  }
+  if (config.storage.provider !== 'blob') {
+    throw new Error('FILE_STORAGE_PROVIDER must be blob in production');
   }
 }
 

@@ -15,6 +15,7 @@ import savingsContributionRoutes from './savingsContribution.routes.js';
 import recurringTransactionRoutes from './recurringTransaction.routes.js';
 import notificationRoutes from './notification.routes.js';
 import reportRoutes from './report.routes.js';
+import internalRoutes from './internal.routes.js';
 
 const router = Router();
 
@@ -33,5 +34,6 @@ router.use('/contributions', savingsContributionRoutes);
 router.use('/recurring-transactions', recurringTransactionRoutes);
 router.use('/notifications', notificationRoutes);
 router.use('/reports', reportRoutes);
+router.use('/internal', internalRoutes);
 
 export default router;

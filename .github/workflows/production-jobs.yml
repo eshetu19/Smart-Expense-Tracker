@@ -1,0 +1,46 @@
+name: Production scheduled jobs
+
+on:
+  schedule:
+    - cron: "*/5 * * * *"
+    - cron: "0 0 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-scheduled-jobs
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Run scheduled application jobs
+        env:
+          PRODUCTION_API_URL: ${{ secrets.PRODUCTION_API_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          EVENT_NAME: ${{ github.event_name }}
+          SCHEDULE: ${{ github.event.schedule }}
+        run: |
+          if [ -z "$PRODUCTION_API_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "Production scheduler secrets are not configured yet; skipping."
+            exit 0
+          fi
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "$SCHEDULE" = "*/5 * * * *" ]; then
+            curl --fail-with-body --silent --show-error \
+              -X POST "${PRODUCTION_API_URL%/}/internal/jobs/run" \
+              -H "x-cron-secret: $CRON_SECRET" \
+              -H "Content-Type: application/json" \
+              -d '{"mode":"frequent"}'
+          fi
+
+          if [ "$EVENT_NAME" = "workflow_dispatch" ] || [ "$SCHEDULE" = "0 0 * * *" ]; then
+            curl --fail-with-body --silent --show-error \
+              -X POST "${PRODUCTION_API_URL%/}/internal/jobs/run" \
+              -H "x-cron-secret: $CRON_SECRET" \
+              -H "Content-Type: application/json" \
+              -d '{"mode":"daily"}'
+          fi
