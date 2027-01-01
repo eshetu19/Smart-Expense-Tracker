@@ -12,7 +12,7 @@ const run = async () => {
     if (result.processed > 0) {
       logger.info('Budget renewal job completed', result);
     }
-    return { success: true, result };
+    return { success: result.processed === result.renewed, result };
   } catch (err) {
     logger.error('Budget renewal job crashed', {
       error: err.message,

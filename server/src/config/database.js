@@ -39,6 +39,7 @@ mongoose.connection.on('error', (err) => {
 });
 
 mongoose.connection.on('disconnected', () => {
+  connectionPromise = null;
   console.warn('Mongoose: disconnected');
 });
 

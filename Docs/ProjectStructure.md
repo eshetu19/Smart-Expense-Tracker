@@ -194,6 +194,7 @@ smart-expense-tracker/
 ├── .github/
 │ └── workflows/
 │   └── backend-checks.yml
+├── vercel.json
 ├── .gitignore
 ├── LICENSE
 └── README.md
@@ -407,6 +408,7 @@ smart-expense-tracker/
 │   ├── vite.config.js
 │   ├── tailwind.config.js
 │   ├── postcss.config.js
+│   ├── .env.example
 │   └── README.md
 │
 ├── docs/
