@@ -68,7 +68,7 @@ const uploadProfilePicture = async (imageFile, userId, config = {}) => {
 
     const response = await apiClient.put(
       `${USERS_ENDPOINT}/profile-picture/blob`,
-      { url: blob.url },
+      { pathname: blob.pathname },
       config
     );
 

@@ -124,7 +124,7 @@ const uploadAttachments = async (transactionId, files, config = {}) => {
       const response = await apiClient.post(
         `${TRANSACTIONS_ENDPOINT}/${encodeURIComponent(transactionId)}/attachments/blob`,
         {
-          url: blob.url,
+          pathname: blob.pathname,
           originalFileName: file.name,
         },
         config

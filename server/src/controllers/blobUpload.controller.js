@@ -189,24 +189,6 @@ export const handlePrivateUpload = createUploadHandler({
   allowedMimeTypes: ATTACHMENT_MIME_TYPES,
 });
 
-const isVercelBlobUrl = (value) => {
-  if (typeof value !== 'string' || value.length > 2048) return false;
-
-  try {
-    const url = new URL(value);
-    return (
-      url.protocol === 'https:' &&
-      url.hostname.endsWith('.blob.vercel-storage.com') &&
-      !url.username &&
-      !url.password &&
-      !url.search &&
-      !url.hash
-    );
-  } catch {
-    return false;
-  }
-};
-
 const hasValidSignature = (buffer, mimeType) => {
   switch (mimeType) {
     case 'image/jpeg':
@@ -230,23 +212,26 @@ const hasValidSignature = (buffer, mimeType) => {
   }
 };
 
-const inspectBlob = async (url, access, token, prefix, allowedMimeTypes) => {
-  if (!isVercelBlobUrl(url)) {
-    throw ApiError.badRequest('Invalid Blob URL');
+const inspectBlob = async (pathname, access, token, prefix, allowedMimeTypes) => {
+  if (
+    typeof pathname !== 'string' ||
+    pathname.length > 512 ||
+    !pathname.startsWith(prefix) ||
+    path.dirname(pathname) !== prefix.slice(0, -1)
+  ) {
+    throw ApiError.badRequest('Invalid Blob pathname');
   }
 
   let metadata;
 
   try {
-    metadata = await head(url, { token });
+    metadata = await head(pathname, { token });
   } catch {
     throw ApiError.badRequest('Uploaded file could not be verified');
   }
 
   if (
-    metadata.url !== url ||
-    !metadata.pathname.startsWith(prefix) ||
-    path.dirname(metadata.pathname) !== prefix.slice(0, -1) ||
+    metadata.pathname !== pathname ||
     !allowedMimeTypes.includes(metadata.contentType) ||
     !Number.isInteger(metadata.size) ||
     metadata.size < 1 ||
@@ -255,10 +240,12 @@ const inspectBlob = async (url, access, token, prefix, allowedMimeTypes) => {
     throw ApiError.badRequest('Uploaded file metadata is invalid');
   }
 
+  validateUploadPath(pathname, prefix, metadata.contentType);
+
   let blob;
 
   try {
-    blob = await get(url, { access, token });
+    blob = await get(pathname, { access, token });
   } catch {
     throw ApiError.badRequest('Uploaded file could not be inspected');
   }
@@ -281,7 +268,7 @@ const inspectBlob = async (url, access, token, prefix, allowedMimeTypes) => {
   }
 
   if (!hasValidSignature(header, metadata.contentType)) {
-    await del(url, { token }).catch(() => {});
+    await del(pathname, { token }).catch(() => {});
     throw ApiError.badRequest(
       'Uploaded file content does not match its declared file type'
     );
@@ -298,7 +285,7 @@ export const confirmProfilePicture = async (req, res, next) => {
 
     const userId = req.user.userId;
     const metadata = await inspectBlob(
-      req.body?.url,
+      req.body?.pathname,
       'public',
       config.storage.publicToken,
       `profile-pictures/${userId}/`,
@@ -345,7 +332,7 @@ export const confirmTransactionAttachment = async (req, res, next) => {
     ).trim();
 
     if (!originalFileName || originalFileName.length > 255) {
-      await del(metadata.url, { token: config.storage.privateToken }).catch(() => {});
+      await del(metadata.pathname, { token: config.storage.privateToken }).catch(() => {});
       throw ApiError.badRequest('Invalid original file name');
     }
 
