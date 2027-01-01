@@ -320,7 +320,7 @@ export const confirmTransactionAttachment = async (req, res, next) => {
 
     const transactionId = req.params.transactionId;
     const metadata = await inspectBlob(
-      req.body?.url,
+      req.body?.pathname,
       'private',
       config.storage.privateToken,
       `transaction-attachments/${transactionId}/`,
