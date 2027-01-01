@@ -95,7 +95,8 @@ smart-expense-tracker/
 │ │ │ ├── savingsGoal.routes.js
 │ │ │ ├── recurringTransaction.routes.js
 │ │ │ ├── notification.routes.js
-│ │ │ └── report.routes.js
+│ │ │ ├── report.routes.js
+│ │ │ └── blobUpload.routes.js
 │ │ │
 │ │ ├── middlewares/
 │ │ │ ├── index.js

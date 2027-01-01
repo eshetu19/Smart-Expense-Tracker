@@ -1,10 +1,11 @@
-name: Backend checks
+name: Project checks
 
 on:
   push:
     branches:
       - build
       - main
+      - deployment
   pull_request:
     branches:
       - main
@@ -24,11 +25,30 @@ jobs:
           node-version: 22
           cache: npm
           cache-dependency-path: server/package-lock.json
-      - name: Install dependencies
+      - name: Install backend dependencies
         run: npm ci
       - name: Check JavaScript syntax
         run: npm run check
-      - name: Run unit tests
+      - name: Run backend tests
         run: npm test
-      - name: Audit dependencies
+      - name: Audit backend dependencies
         run: npm audit --audit-level=moderate
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: client
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - name: Install frontend dependencies
+        run: npm ci
+      - name: Build frontend
+        run: npm run build
