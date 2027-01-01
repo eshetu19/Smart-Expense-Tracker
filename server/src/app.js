@@ -44,16 +44,6 @@ if (config.isDevelopment) {
 app.set('trust proxy', 1);
 
 
-app.use(async (req, res, next) => {
-  try {
-    await connectDB();
-    next();
-  } catch (error) {
-    next(error);
-  }
-});
-
-
 app.use(`${config.app.apiPrefix}`, rateLimiter.globalLimiter);
 
 
@@ -67,6 +57,16 @@ if (config.storage.provider === 'local') {
     })
   );
 }
+
+
+app.use(`${config.app.apiPrefix}`, async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 
 app.use(config.app.apiPrefix, routes);
