@@ -81,7 +81,8 @@ smart-expense-tracker/
 │ │ │ ├── savingsGoal.controller.js
 │ │ │ ├── recurringTransaction.controller.js
 │ │ │ ├── notification.controller.js
-│ │ │ └── report.controller.js
+│ │ │ ├── report.controller.js
+│ │ │ └── blobUpload.controller.js
 │ │ │
 │ │ ├── routes/ # Express routers
 │ │ │ ├── index.js # Mounts all sub-routers

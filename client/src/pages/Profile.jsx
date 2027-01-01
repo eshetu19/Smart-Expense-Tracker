@@ -36,7 +36,7 @@ function resolveProfileImageUrl(imagePath) {
   const configuredBase = (
     import.meta.env.VITE_API_BASE_URL ||
     (import.meta.env.PROD ? "/api/v1" : "http://localhost:5000/api/v1")
-  ).replace(/\\/+$/, "");
+  ).replace(/\/+$/, "");
 
   const apiBaseUrl = configuredBase.startsWith("/")
     ? `${window.location.origin}${configuredBase}`

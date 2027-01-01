@@ -3,7 +3,7 @@ import axios from "axios";
 export const API_BASE_URL = (
   import.meta.env.VITE_API_BASE_URL ||
   (import.meta.env.PROD ? "/api/v1" : "http://localhost:5000/api/v1")
-).replace(/\\/+$/, "");
+).replace(/\/+$/, "");
 
 const REQUEST_TIMEOUT = 15000;
 
@@ -48,7 +48,7 @@ export const refreshAccessToken = async () => {
 
   refreshPromise = axios
     .post(
-      `${API_BASE_URL}/auth/refresh`,
+      \`\${API_BASE_URL}/auth/refresh\`,
       {},
       {
         timeout: REQUEST_TIMEOUT,
@@ -84,7 +84,7 @@ export const refreshAccessToken = async () => {
 };
 
 const isAuthenticationRequest = (url = "") => {
-  return /\\/auth\\/(login|register|refresh|logout|logout-all|forgot-password|reset-password|verify-email|resend-verification-email)(?:\\?|$)/.test(
+  return /\/auth\/(login|register|refresh|logout|logout-all|forgot-password|reset-password|verify-email|resend-verification-email)(?:\?|$)/.test(
     url
   );
 };
@@ -92,7 +92,7 @@ const isAuthenticationRequest = (url = "") => {
 apiClient.interceptors.request.use(
   (config) => {
     if (accessToken) {
-      config.headers.Authorization = `Bearer ${accessToken}`;
+      config.headers.Authorization = \`Bearer \${accessToken}\`;
     } else {
       delete config.headers.Authorization;
     }
@@ -122,7 +122,7 @@ apiClient.interceptors.response.use(
       const newAccessToken = await refreshAccessToken();
 
       originalRequest.headers = originalRequest.headers || {};
-      originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+      originalRequest.headers.Authorization = \`Bearer \${newAccessToken}\`;
 
       return apiClient(originalRequest);
     } catch (refreshError) {

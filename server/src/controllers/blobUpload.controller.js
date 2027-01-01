@@ -102,7 +102,7 @@ const validateUploadPath = (pathname, prefix, mimeType) => {
   }
 };
 
-const createUploadHandler = ({ purpose, access, token, allowedMimeTypes }) =>
+const createUploadHandler = ({ purpose, token, allowedMimeTypes }) =>
   async (req, res) => {
     if (config.storage.provider !== 'blob') {
       return res.status(409).json({ error: 'Blob storage is not enabled' });
@@ -182,14 +182,12 @@ const createUploadHandler = ({ purpose, access, token, allowedMimeTypes }) =>
 
 export const handlePublicUpload = createUploadHandler({
   purpose: 'profilePicture',
-  access: 'public',
   token: config.storage.publicToken,
   allowedMimeTypes: PROFILE_MIME_TYPES,
 });
 
 export const handlePrivateUpload = createUploadHandler({
   purpose: 'transactionAttachment',
-  access: 'private',
   token: config.storage.privateToken,
   allowedMimeTypes: ATTACHMENT_MIME_TYPES,
 });
