@@ -112,10 +112,8 @@ const uploadAttachments = async (transactionId, files, config = {}) => {
         {
           access: "private",
           handleUploadUrl: `${API_BASE_URL}/uploads/blob/private`,
-          headers: {
-            Authorization: `Bearer ${accessToken}`,
-          },
           clientPayload: JSON.stringify({
+            accessToken,
             purpose: "transactionAttachment",
             transactionId,
             originalFileName: file.name,

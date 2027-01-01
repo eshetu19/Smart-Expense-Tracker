@@ -29,15 +29,10 @@ const EXTENSIONS_BY_MIME = {
   'application/pdf': ['.pdf'],
 };
 
-const getAuthenticatedUser = async (req) => {
-  const authorization = req.headers.authorization;
-
-  if (!authorization?.startsWith('Bearer ')) {
+const getAuthenticatedUser = async (accessToken) => {
+  if (typeof accessToken !== 'string' || !accessToken.trim()) {
     throw ApiError.unauthorized('Authentication required');
   }
-
-  const accessToken = authorization.slice(7).trim();
-  if (!accessToken) throw ApiError.unauthorized('Authentication required');
 
   const payload = tokenService.verifyAccessToken(accessToken);
   if (!payload.userId) throw ApiError.unauthorized('Invalid access token');
@@ -79,6 +74,7 @@ const parseClientPayload = (clientPayload, purpose, allowedMimeTypes) => {
     originalFileName,
     mimeType: payload.mimeType,
     transactionId: payload.transactionId,
+    accessToken: payload.accessToken,
   };
 };
 
@@ -118,12 +114,13 @@ const createUploadHandler = ({ purpose, token, allowedMimeTypes }) =>
         request: req,
         token,
         onBeforeGenerateToken: async (pathname, clientPayload) => {
-          const user = await getAuthenticatedUser(req);
-          const metadata = parseClientPayload(
+          const uploadMetadata = parseClientPayload(
             clientPayload,
             purpose,
             allowedMimeTypes
           );
+          const { accessToken, ...metadata } = uploadMetadata;
+          const user = await getAuthenticatedUser(accessToken);
 
           if (purpose === 'profilePicture') {
             validateUploadPath(

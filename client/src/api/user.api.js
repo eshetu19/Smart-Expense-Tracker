@@ -58,10 +58,8 @@ const uploadProfilePicture = async (imageFile, userId, config = {}) => {
       {
         access: "public",
         handleUploadUrl: `${API_BASE_URL}/uploads/blob/public`,
-        headers: {
-          Authorization: `Bearer ${accessToken}`,
-        },
         clientPayload: JSON.stringify({
+          accessToken,
           purpose: "profilePicture",
           originalFileName: imageFile.name,
           mimeType: imageFile.type,
