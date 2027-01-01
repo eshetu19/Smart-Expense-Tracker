@@ -1,7 +1,7 @@
 import { upload } from "@vercel/blob/client";
 import apiClient, {
   API_BASE_URL,
-  getAccessToken,
+  refreshAccessToken,
 } from "./axiosClient";
 
 const USERS_ENDPOINT = "/users";
@@ -40,8 +40,7 @@ const changePassword = async (passwordData, config = {}) => {
 
 const uploadProfilePicture = async (imageFile, userId, config = {}) => {
   if (FILE_STORAGE_PROVIDER === "blob") {
-    const accessToken = getAccessToken();
-    if (!accessToken) throw new Error("Your session has expired. Please log in again.");
+    const accessToken = await refreshAccessToken();
     if (!userId) throw new Error("Unable to identify the current user.");
 
     const extensions = {

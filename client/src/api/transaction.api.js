@@ -1,7 +1,7 @@
 import { upload } from "@vercel/blob/client";
 import apiClient, {
   API_BASE_URL,
-  getAccessToken,
+  refreshAccessToken,
 } from "./axiosClient";
 
 const TRANSACTIONS_ENDPOINT = "/transactions";
@@ -91,8 +91,7 @@ const getTransactionsByDateRange = async (params, config = {}) => {
 
 const uploadAttachments = async (transactionId, files, config = {}) => {
   if (FILE_STORAGE_PROVIDER === "blob") {
-    const accessToken = getAccessToken();
-    if (!accessToken) throw new Error("Your session has expired. Please log in again.");
+    const accessToken = await refreshAccessToken();
 
     const extensions = {
       "image/jpeg": "jpg",
