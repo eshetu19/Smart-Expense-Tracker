@@ -47,11 +47,21 @@ export const run = asyncHandler(async (req, res) => {
   const results = [];
 
   for (const job of selectedJobs) {
-    await job.handler.run();
-    results.push({ name: job.name, completed: true });
+    const outcome = await job.handler.run();
+    results.push({
+      name: job.name,
+      completed: outcome?.success !== false,
+    });
   }
 
-  res.status(200).json(
-    new ApiResponse(200, { mode, jobs: results }, 'Scheduled jobs completed')
+  const hasFailures = results.some((result) => !result.completed);
+  const statusCode = hasFailures ? 500 : 200;
+
+  res.status(statusCode).json(
+    new ApiResponse(
+      statusCode,
+      { mode, jobs: results },
+      hasFailures ? 'One or more scheduled jobs failed' : 'Scheduled jobs completed'
+    )
   );
 });

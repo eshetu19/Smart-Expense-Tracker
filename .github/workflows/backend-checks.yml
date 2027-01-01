@@ -6,6 +6,7 @@ on:
       - build
       - main
       - deployment
+      - develop
   pull_request:
     branches:
       - main

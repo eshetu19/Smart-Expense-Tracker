@@ -82,7 +82,8 @@ smart-expense-tracker/
 │ │ │ ├── recurringTransaction.controller.js
 │ │ │ ├── notification.controller.js
 │ │ │ ├── report.controller.js
-│ │ │ └── blobUpload.controller.js
+│ │ │ ├── blobUpload.controller.js
+│ │ │ └── internal.controller.js
 │ │ │
 │ │ ├── routes/ # Express routers
 │ │ │ ├── index.js # Mounts all sub-routers
@@ -97,7 +98,8 @@ smart-expense-tracker/
 │ │ │ ├── recurringTransaction.routes.js
 │ │ │ ├── notification.routes.js
 │ │ │ ├── report.routes.js
-│ │ │ └── blobUpload.routes.js
+│ │ │ ├── blobUpload.routes.js
+│ │ │ └── internal.routes.js
 │ │ │
 │ │ ├── middlewares/
 │ │ │ ├── index.js
@@ -135,8 +137,9 @@ smart-expense-tracker/
 │ │ ├── jobs/ # Scheduled / cron tasks
 │ │ │ ├── index.js
 │ │ │ ├── recurringTransaction.job.js
-│ │ │ ├── budgetAlert.job.js
-│ │ │ └── monthlyReport.job.js
+│ │ │ ├── budgetRenewal.job.js
+│ │ │ ├── reportGeneration.job.js
+│ │ │ └── reportCleanup.job.js
 │ │ │
 │ │ ├── templates/
 │ │ │ └── emails/
