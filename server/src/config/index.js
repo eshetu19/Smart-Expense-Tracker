@@ -32,6 +32,8 @@ const NODE_ENV = optional('NODE_ENV', 'development');
 const isProduction = NODE_ENV === 'production';
 const isDevelopment = NODE_ENV === 'development';
 const isTest = NODE_ENV === 'test';
+const isProductionDeployment =
+  isProduction && optional('VERCEL_ENV', 'production') === 'production';
 
 const config = {
   env: NODE_ENV,
@@ -122,7 +124,7 @@ const config = {
   },
 };
 
-if (isProduction) {
+if (isProductionDeployment) {
   if (config.jwt.accessSecret.length < 32) {
     throw new Error('JWT_ACCESS_SECRET must be at least 32 chars in production');
   }
@@ -145,6 +147,9 @@ if (isProduction) {
     config.app.clientUrl.includes('localhost')
   ) {
     throw new Error('CLIENT_URL must be the production HTTPS application URL');
+  }
+  if (!config.cors.origin.includes(config.app.clientUrl)) {
+    throw new Error('CORS_ORIGIN must include CLIENT_URL');
   }
   if (config.storage.provider !== 'blob') {
     throw new Error('FILE_STORAGE_PROVIDER must be blob in production');
