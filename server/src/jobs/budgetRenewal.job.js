@@ -1,8 +1,6 @@
-
 import cron from 'node-cron';
 import budgetService from '../services/budget.service.js';
 import logger from '../utils/logger.js';
-
 
 const SCHEDULE = '5 0 * * *';
 
@@ -14,11 +12,13 @@ const run = async () => {
     if (result.processed > 0) {
       logger.info('Budget renewal job completed', result);
     }
+    return { success: result.processed === result.renewed, result };
   } catch (err) {
     logger.error('Budget renewal job crashed', {
       error: err.message,
       stack: err.stack,
     });
+    return { success: false };
   }
 };
 

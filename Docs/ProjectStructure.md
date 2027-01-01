@@ -81,7 +81,9 @@ smart-expense-tracker/
 │ │ │ ├── savingsGoal.controller.js
 │ │ │ ├── recurringTransaction.controller.js
 │ │ │ ├── notification.controller.js
-│ │ │ └── report.controller.js
+│ │ │ ├── report.controller.js
+│ │ │ ├── blobUpload.controller.js
+│ │ │ └── internal.controller.js
 │ │ │
 │ │ ├── routes/ # Express routers
 │ │ │ ├── index.js # Mounts all sub-routers
@@ -95,7 +97,9 @@ smart-expense-tracker/
 │ │ │ ├── savingsGoal.routes.js
 │ │ │ ├── recurringTransaction.routes.js
 │ │ │ ├── notification.routes.js
-│ │ │ └── report.routes.js
+│ │ │ ├── report.routes.js
+│ │ │ ├── blobUpload.routes.js
+│ │ │ └── internal.routes.js
 │ │ │
 │ │ ├── middlewares/
 │ │ │ ├── index.js
@@ -133,8 +137,9 @@ smart-expense-tracker/
 │ │ ├── jobs/ # Scheduled / cron tasks
 │ │ │ ├── index.js
 │ │ │ ├── recurringTransaction.job.js
-│ │ │ ├── budgetAlert.job.js
-│ │ │ └── monthlyReport.job.js
+│ │ │ ├── budgetRenewal.job.js
+│ │ │ ├── reportGeneration.job.js
+│ │ │ └── reportCleanup.job.js
 │ │ │
 │ │ ├── templates/
 │ │ │ └── emails/
@@ -182,13 +187,20 @@ smart-expense-tracker/
 │
 ├── frontend/
 │
+├── Docs/
+│ ├── ProjectStructure.md
+│ ├── DevWorkflow.md
+│ └── Deployment.md
+│
 ├── docs/
 │ ├── api.md
 │ └── database.md
 │
 ├── .github/
 │ └── workflows/
-│   └── backend-checks.yml
+│   ├── backend-checks.yml
+│   └── production-jobs.yml
+├── vercel.json
 ├── .gitignore
 ├── LICENSE
 └── README.md
@@ -402,6 +414,7 @@ smart-expense-tracker/
 │   ├── vite.config.js
 │   ├── tailwind.config.js
 │   ├── postcss.config.js
+│   ├── .env.example
 │   └── README.md
 │
 ├── docs/

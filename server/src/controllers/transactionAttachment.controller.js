@@ -1,9 +1,9 @@
 
+import { pipeline } from 'node:stream/promises';
 import { transactionAttachmentService } from '../services/index.js';
 import ApiResponse from '../utils/ApiResponse.js';
 import ApiError from '../utils/ApiError.js';
 import asyncHandler from '../utils/asyncHandler.js';
-
 
 export const create = asyncHandler(async (req, res) => {
   if (!req.files || req.files.length === 0) {
@@ -28,7 +28,6 @@ export const create = asyncHandler(async (req, res) => {
   );
 });
 
-
 export const list = asyncHandler(async (req, res) => {
   const attachments = await transactionAttachmentService.listByTransaction(
     req.params.transactionId,
@@ -47,14 +46,24 @@ export const list = asyncHandler(async (req, res) => {
   );
 });
 
-
 export const download = asyncHandler(async (req, res) => {
   const file = await transactionAttachmentService.getDownloadFile(
     req.params.attachmentId,
     req.params.transactionId,
     req.user.userId
   );
-  res.download(file.filePath, file.fileName);
+
+  res.setHeader('Content-Type', file.mimeType);
+  res.setHeader(
+    'Content-Disposition',
+    `attachment; filename*=UTF-8''${encodeURIComponent(file.fileName)}`
+  );
+
+  if (file.size !== undefined) {
+    res.setHeader('Content-Length', file.size);
+  }
+
+  await pipeline(file.stream, res);
 });
 
 export const remove = asyncHandler(async (req, res) => {

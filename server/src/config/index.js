@@ -1,4 +1,3 @@
-
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -29,14 +28,12 @@ const toNumber = (value, key) => {
   return n;
 };
 
-const toBoolean = (value) => {
-  return ['true', '1', 'yes', 'on'].includes(String(value).toLowerCase());
-};
-
 const NODE_ENV = optional('NODE_ENV', 'development');
 const isProduction = NODE_ENV === 'production';
 const isDevelopment = NODE_ENV === 'development';
 const isTest = NODE_ENV === 'test';
+const isProductionDeployment =
+  isProduction && optional('VERCEL_ENV', 'production') === 'production';
 
 const config = {
   env: NODE_ENV,
@@ -66,7 +63,10 @@ const config = {
     accessSecret: required('JWT_ACCESS_SECRET'),
     refreshSecret: required('JWT_REFRESH_SECRET'),
     accessExpiresIn: optional('JWT_ACCESS_EXPIRES_IN', '15m'),
-    refreshExpiresInDays: toNumber(optional('JWT_REFRESH_EXPIRES_IN_DAYS', '7'), 'JWT_REFRESH_EXPIRES_IN_DAYS'),
+    refreshExpiresInDays: toNumber(
+      optional('JWT_REFRESH_EXPIRES_IN_DAYS', '7'),
+      'JWT_REFRESH_EXPIRES_IN_DAYS'
+    ),
   },
 
   security: {
@@ -107,17 +107,69 @@ const config = {
     ),
   },
 
+  storage: {
+    provider: optional('FILE_STORAGE_PROVIDER', 'local'),
+    publicStoreId: optional('BLOB_PUBLIC_STORE_ID', ''),
+    privateStoreId: optional('BLOB_PRIVATE_STORE_ID', ''),
+    publicToken: optional('BLOB_PUBLIC_READ_WRITE_TOKEN', ''),
+    privateToken: optional('BLOB_PRIVATE_READ_WRITE_TOKEN', ''),
+  },
+
+  cron: {
+    secret: optional('CRON_SECRET', ''),
+  },
+
   logging: {
     level: optional('LOG_LEVEL', isProduction ? 'info' : 'debug'),
   },
 };
 
-if (isProduction) {
+if (isProductionDeployment) {
   if (config.jwt.accessSecret.length < 32) {
-    throw new Error(' JWT_ACCESS_SECRET must be at least 32 chars in production');
+    throw new Error('JWT_ACCESS_SECRET must be at least 32 chars in production');
   }
   if (config.jwt.refreshSecret.length < 32) {
     throw new Error('JWT_REFRESH_SECRET must be at least 32 chars in production');
+  }
+  if (!config.cron.secret || config.cron.secret.length < 32) {
+    throw new Error('CRON_SECRET must be at least 32 characters in production');
+  }
+  if (
+    !config.mail.host ||
+    !config.mail.user ||
+    !config.mail.pass ||
+    !process.env.MAIL_FROM
+  ) {
+    throw new Error('SMTP_HOST, SMTP_USER, SMTP_PASS, and MAIL_FROM are required in production');
+  }
+  if (
+    !config.app.clientUrl.startsWith('https://') ||
+    config.app.clientUrl.includes('localhost')
+  ) {
+    throw new Error('CLIENT_URL must be the production HTTPS application URL');
+  }
+  if (!config.cors.origin.includes(config.app.clientUrl)) {
+    throw new Error('CORS_ORIGIN must include CLIENT_URL');
+  }
+  if (config.storage.provider !== 'blob') {
+    throw new Error('FILE_STORAGE_PROVIDER must be blob in production');
+  }
+}
+
+if (!['local', 'blob'].includes(config.storage.provider)) {
+  throw new Error('FILE_STORAGE_PROVIDER must be either local or blob');
+}
+
+if (config.storage.provider === 'blob') {
+  const missing = [
+    ['BLOB_PUBLIC_STORE_ID', config.storage.publicStoreId],
+    ['BLOB_PRIVATE_STORE_ID', config.storage.privateStoreId],
+    ['BLOB_PUBLIC_READ_WRITE_TOKEN', config.storage.publicToken],
+    ['BLOB_PRIVATE_READ_WRITE_TOKEN', config.storage.privateToken],
+  ].filter(([, value]) => !value).map(([key]) => key);
+
+  if (missing.length > 0) {
+    throw new Error(`Missing Blob storage environment variables: ${missing.join(', ')}`);
   }
 }
 
@@ -130,4 +182,5 @@ const deepFreeze = (obj) => {
   });
   return Object.freeze(obj);
 };
+
 export default deepFreeze(config);

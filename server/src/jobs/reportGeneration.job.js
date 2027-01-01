@@ -1,8 +1,6 @@
-
 import cron from 'node-cron';
 import reportService from '../services/report.service.js';
 import logger from '../utils/logger.js';
-
 
 const SCHEDULE = '*/30 * * * * *';
 
@@ -14,11 +12,13 @@ const run = async () => {
     if (result.processed > 0 || result.failed > 0) {
       logger.info('Report generation job completed', result);
     }
+    return { success: result.failed === 0, result };
   } catch (err) {
     logger.error('Report generation job crashed', {
       error: err.message,
       stack: err.stack,
     });
+    return { success: false };
   }
 };
 
