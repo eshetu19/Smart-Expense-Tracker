@@ -17,6 +17,7 @@ import { useAuth } from "../context/AuthContext";
 function getErrorMessage(error) {
   return (
     error?.response?.data?.message ||
+    error?.response?.data?.error ||
     error?.message ||
     "Something went wrong. Please try again."
   );
@@ -32,9 +33,14 @@ function getInitials(firstName, lastName) {
 function resolveProfileImageUrl(imagePath) {
   if (!imagePath) return "";
 
-  const apiBaseUrl = (
-    import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api/v1"
-  ).replace(/\/+$/, "");
+  const configuredBase = (
+    import.meta.env.VITE_API_BASE_URL ||
+    (import.meta.env.PROD ? "/api/v1" : "http://localhost:5000/api/v1")
+  ).replace(/\\/+$/, "");
+
+  const apiBaseUrl = configuredBase.startsWith("/")
+    ? `${window.location.origin}${configuredBase}`
+    : configuredBase;
 
   try {
     return new URL(imagePath, apiBaseUrl).toString();
@@ -146,6 +152,12 @@ function Profile() {
       return;
     }
 
+    if (file.size > 5 * 1024 * 1024) {
+      setImageError("Profile picture must be 5 MB or smaller.");
+      event.target.value = "";
+      return;
+    }
+
     setSelectedImage(file);
   };
 
@@ -157,7 +169,7 @@ function Profile() {
     setImageSuccess("");
 
     try {
-      await userApi.uploadProfilePicture(selectedImage);
+      await userApi.uploadProfilePicture(selectedImage, user?._id);
       await refreshProfile();
 
       setSelectedImage(null);

@@ -1,4 +1,3 @@
-
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -27,10 +26,6 @@ const toNumber = (value, key) => {
     throw new Error(` Env var ${key} must be a number, got: ${value}`);
   }
   return n;
-};
-
-const toBoolean = (value) => {
-  return ['true', '1', 'yes', 'on'].includes(String(value).toLowerCase());
 };
 
 const NODE_ENV = optional('NODE_ENV', 'development');
@@ -66,7 +61,10 @@ const config = {
     accessSecret: required('JWT_ACCESS_SECRET'),
     refreshSecret: required('JWT_REFRESH_SECRET'),
     accessExpiresIn: optional('JWT_ACCESS_EXPIRES_IN', '15m'),
-    refreshExpiresInDays: toNumber(optional('JWT_REFRESH_EXPIRES_IN_DAYS', '7'), 'JWT_REFRESH_EXPIRES_IN_DAYS'),
+    refreshExpiresInDays: toNumber(
+      optional('JWT_REFRESH_EXPIRES_IN_DAYS', '7'),
+      'JWT_REFRESH_EXPIRES_IN_DAYS'
+    ),
   },
 
   security: {
@@ -107,13 +105,16 @@ const config = {
     ),
   },
 
-
   storage: {
     provider: optional('FILE_STORAGE_PROVIDER', 'local'),
     publicStoreId: optional('BLOB_PUBLIC_STORE_ID', ''),
     privateStoreId: optional('BLOB_PRIVATE_STORE_ID', ''),
     publicToken: optional('BLOB_PUBLIC_READ_WRITE_TOKEN', ''),
     privateToken: optional('BLOB_PRIVATE_READ_WRITE_TOKEN', ''),
+  },
+
+  cron: {
+    secret: optional('CRON_SECRET', ''),
   },
 
   logging: {
@@ -130,6 +131,19 @@ if (isProduction) {
   }
 }
 
+if (config.storage.provider === 'blob') {
+  const missing = [
+    ['BLOB_PUBLIC_STORE_ID', config.storage.publicStoreId],
+    ['BLOB_PRIVATE_STORE_ID', config.storage.privateStoreId],
+    ['BLOB_PUBLIC_READ_WRITE_TOKEN', config.storage.publicToken],
+    ['BLOB_PRIVATE_READ_WRITE_TOKEN', config.storage.privateToken],
+  ].filter(([, value]) => !value).map(([key]) => key);
+
+  if (missing.length > 0) {
+    throw new Error(`Missing Blob storage environment variables: ${missing.join(', ')}`);
+  }
+}
+
 const deepFreeze = (obj) => {
   Object.keys(obj).forEach((key) => {
     const value = obj[key];
@@ -139,4 +153,5 @@ const deepFreeze = (obj) => {
   });
   return Object.freeze(obj);
 };
+
 export default deepFreeze(config);

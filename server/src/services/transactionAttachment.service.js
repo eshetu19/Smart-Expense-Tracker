@@ -1,4 +1,3 @@
-
 import transactionAttachmentRepository from '../repositories/transactionAttachment.repository.js';
 import transactionRepository from '../repositories/transaction.repository.js';
 import fileService from './file.service.js';
@@ -84,6 +83,43 @@ const saveMany = async (transactionId, userId, files) => {
   return saved;
 };
 
+const saveBlobUpload = async (transactionId, userId, metadata) => {
+  const transaction = await transactionRepository.findByIdAndUser(
+    transactionId,
+    userId
+  );
+
+  if (!transaction) throw ApiError.notFound('Transaction not found');
+
+  const filePath = `blob:private:${metadata.url}`;
+  const existing = await transactionAttachmentRepository.findByFilePath(filePath);
+  if (existing) return existing;
+
+  const existingCount =
+    await transactionAttachmentRepository.countByTransaction(transactionId);
+
+  if (existingCount >= LIMITS.MAX_ATTACHMENTS_PER_TRANSACTION) {
+    await fileService.deleteFile(filePath).catch(() => {});
+    throw ApiError.badRequest(
+      `Attachment limit exceeded. Max: ${LIMITS.MAX_ATTACHMENTS_PER_TRANSACTION} per transaction`
+    );
+  }
+
+  try {
+    return await transactionAttachmentRepository.create({
+      transaction: transactionId,
+      originalFileName: metadata.originalFileName,
+      storedFileName: metadata.pathname.split('/').pop(),
+      filePath,
+      mimeType: metadata.contentType,
+      fileSize: metadata.size,
+    });
+  } catch (error) {
+    await fileService.deleteFile(filePath).catch(() => {});
+    throw error;
+  }
+};
+
 const getDownloadFile = async (attachmentId, transactionId, userId) => {
   const attachment = await transactionAttachmentRepository.findById(
     attachmentId
@@ -154,6 +190,7 @@ const remove = async (attachmentId, transactionId, userId) => {
 
 export default {
   saveMany,
+  saveBlobUpload,
   listByTransaction,
   getDownloadFile,
   remove,

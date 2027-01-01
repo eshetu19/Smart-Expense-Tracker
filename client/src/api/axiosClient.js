@@ -1,9 +1,9 @@
-
 import axios from "axios";
 
-const API_BASE_URL = (
-  import.meta.env.VITE_API_BASE_URL || "http://localhost:5000/api/v1"
-).replace(/\/+$/, "");
+export const API_BASE_URL = (
+  import.meta.env.VITE_API_BASE_URL ||
+  (import.meta.env.PROD ? "/api/v1" : "http://localhost:5000/api/v1")
+).replace(/\\/+$/, "");
 
 const REQUEST_TIMEOUT = 15000;
 
@@ -84,7 +84,7 @@ export const refreshAccessToken = async () => {
 };
 
 const isAuthenticationRequest = (url = "") => {
-  return /\/auth\/(login|register|refresh|logout|logout-all|forgot-password|reset-password|verify-email|resend-verification-email)(?:\?|$)/.test(
+  return /\\/auth\\/(login|register|refresh|logout|logout-all|forgot-password|reset-password|verify-email|resend-verification-email)(?:\\?|$)/.test(
     url
   );
 };

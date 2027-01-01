@@ -1,7 +1,9 @@
-
 import TransactionAttachment from '../models/TransactionAttachment.js';
 
 const findById = (id) => TransactionAttachment.findById(id);
+
+const findByFilePath = (filePath) =>
+  TransactionAttachment.findOne({ filePath });
 
 const findByTransaction = (transactionId) =>
   TransactionAttachment.find({ transaction: transactionId })
@@ -22,6 +24,7 @@ const deleteAllByTransaction = (transactionId) =>
 
 export default {
   findById,
+  findByFilePath,
   findByTransaction,
   countByTransaction,
   create,
