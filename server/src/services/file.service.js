@@ -228,9 +228,8 @@ const deleteFile = async (filePath) => {
         : 'transactionAttachments';
 
     try {
-      await del(blobReference.url, {
-        ...getBlobConfig(folder),
-      });
+      const { token } = getBlobConfig(folder);
+      await del(blobReference.url, { token });
 
       return { deleted: true };
     } catch (error) {
